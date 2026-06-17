@@ -1,0 +1,2487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Evolution of Global Order (1648 - 1962)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* slate-900 */
+            color: #f8fafc; /* slate-50 */
+            margin: 0;
+            overflow: hidden;
+        }
+        h1, h2, h3, .serif {
+            font-family: 'Playfair Display', serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Map Styles */
+        #map { z-index: 1; }
+        .leaflet-popup-content-wrapper { background: #1e293b; color: #f8fafc; border-radius: 0.5rem; border: 1px solid #334155; }
+        .leaflet-popup-tip { background: #1e293b; border: 1px solid #334155; }
+        
+        /* Active Timeline Item */
+        .timeline-item.active {
+            background-color: #334155;
+            border-left-color: #fbbf24; /* Amber-400 */
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            background-color: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(4px);
+        }
+        
+        /* Map Crosshair for picking location */
+        .picking-location {
+            cursor: crosshair !important;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <!-- Top Navigation Bar -->
+    <nav class="bg-slate-950 border-b border-slate-800 shrink-0 z-50 relative shadow-md">
+        <div class="px-4 md:px-6 w-full">
+            <div class="flex items-center justify-between h-14">
+                <div class="flex items-center gap-6 w-full">
+                    <span class="text-amber-400 font-bold tracking-widest text-lg serif hidden sm:block">Global Order</span>
+                    <div class="flex space-x-2">
+                        <button onclick="switchView('explorer')" id="nav-explorer" class="bg-slate-800 text-amber-400 px-3 py-1.5 md:py-2 rounded-md text-xs md:text-sm font-semibold transition-colors shadow-inner border border-slate-700">Global Order Explorer</button>
+                        <button onclick="switchView('concepts')" id="nav-concepts" class="text-slate-400 hover:bg-slate-800 hover:text-slate-200 px-3 py-1.5 md:py-2 rounded-md text-xs md:text-sm font-semibold transition-colors border border-transparent">The Important Concepts</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- View 1: Global Order Explorer -->
+    <div id="view-explorer" class="flex flex-col md:flex-row flex-1 overflow-hidden w-full relative">
+        
+        <!-- Left Column: Timeline Navigation -->
+        <div class="w-full md:w-1/4 h-1/3 md:h-full bg-slate-900 border-r border-slate-700 flex flex-col z-20 shadow-2xl shrink-0">
+            <div class="p-4 border-b border-slate-800 bg-slate-950 relative">
+                <h1 class="text-xl text-amber-400 font-bold tracking-wide">Global Order Explorer</h1>
+                <p class="text-xs text-slate-400 mt-1 uppercase tracking-widest">1648 — 1991</p>
+                <p class="text-xs text-slate-500 mt-2">Explore the conferences and treaties that defined global geopolitics. Select an event below or from the map.</p>
+                <div class="flex gap-2 mt-4">
+                    <button onclick="resetMapView()" class="flex-1 w-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold py-2 px-3 rounded transition-colors flex items-center justify-center gap-2 border border-slate-700">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        Reset View
+                    </button>
+                    <button onclick="openEventModal()" class="bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-600/50 text-xs font-semibold py-2 px-3 rounded transition-colors flex items-center justify-center gap-1 shadow-lg" title="Add Custom Event">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Add Event
+                    </button>
+                </div>
+                
+                <!-- Search Bar -->
+                <div class="mt-4 relative">
+                    <input type="text" id="search-input" oninput="filterTimeline()" placeholder="Search event or year..." class="w-full bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded py-2 pl-8 pr-3 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors placeholder-slate-500">
+                    <svg class="w-4 h-4 text-slate-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+            </div>
+            <div id="timeline-container" class="flex-1 overflow-y-auto p-2 space-y-1">
+                <!-- Timeline items injected via JS -->
+            </div>
+        </div>
+
+        <!-- Middle Column: Event Details -->
+        <div class="w-full md:w-1/3 h-1/3 md:h-full bg-slate-800/95 flex flex-col z-20 shadow-2xl relative shrink-0">
+            <div id="detail-panel" class="p-6 md:p-8 overflow-y-auto h-full hidden flex-col gap-6 relative">
+                
+                <button onclick="openEventModal(currentSelectedIndex)" class="absolute top-6 right-6 text-slate-400 hover:text-amber-400 transition-colors" title="Edit this event">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                </button>
+
+                <div class="border-b border-slate-600 pb-4 pr-8">
+                    <span id="detail-year" class="text-amber-400 font-bold tracking-widest text-sm"></span>
+                    <h2 id="detail-title" class="text-3xl font-bold mt-2 text-white leading-tight"></h2>
+                </div>
+
+                <div class="grid gap-4">
+                    <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+                        <h3 class="text-xs uppercase text-slate-400 font-semibold mb-1 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            Location
+                        </h3>
+                        <p id="detail-location" class="text-sm font-medium text-amber-200"></p>
+                    </div>
+
+                    <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+                        <h3 class="text-xs uppercase text-slate-400 font-semibold mb-1">Countries Involved</h3>
+                        <p id="detail-countries" class="text-sm font-medium text-green-400"></p>
+                    </div>
+                    
+                    <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+                        <h3 class="text-xs uppercase text-slate-400 font-semibold mb-1">Key Leaders</h3>
+                        <p id="detail-leaders" class="text-sm font-medium text-emerald-200"></p>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-sm uppercase text-amber-400 font-bold mb-2 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Reason / Context
+                    </h3>
+                    <p id="detail-reason" class="text-slate-300 text-sm leading-relaxed"></p>
+                </div>
+
+                <div>
+                    <h3 class="text-sm uppercase text-purple-400 font-bold mb-2 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        The Ripple Effect
+                    </h3>
+                    <p id="detail-ripple" class="text-slate-200 text-sm italic leading-relaxed"></p>
+                </div>
+
+                <!-- Personal Notes Section -->
+                <div class="mt-auto pt-4 border-t border-slate-700">
+                    <h3 class="text-sm uppercase text-sky-400 font-bold mb-2 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        Personal Notes
+                    </h3>
+                    <textarea id="detail-notes" oninput="saveCurrentNote()" class="w-full bg-slate-900 border border-slate-600 rounded p-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-colors resize-y min-h-[100px]" placeholder="Type your personal notes here... (Auto-saved to your browser)"></textarea>
+                    <div class="flex justify-end mt-1 min-h-[20px]">
+                        <span id="save-status" class="text-xs text-emerald-400 hidden transition-opacity font-medium">Saved locally ✓</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Empty State -->
+            <div id="empty-state" class="absolute inset-0 flex items-center justify-center p-8 text-center">
+                <div>
+                    <svg class="w-16 h-16 mx-auto text-slate-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+                    <h2 class="text-xl serif text-slate-300">Select an event from the timeline</h2>
+                    <p class="text-slate-500 text-sm mt-2">Trace the alliances and conflicts that shaped the modern world.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Map -->
+        <div id="map" class="w-full md:w-5/12 h-1/3 md:h-full relative flex-grow z-10">
+            <!-- Special map controls for Napoleonic era -->
+            <div id="napoleon-controls" class="hidden absolute top-2.5 right-14 z-[1000] flex gap-2">
+                <button id="btn-empire" class="bg-slate-800 text-slate-200 border border-slate-600 shadow-md text-xs px-3 py-1.5 rounded hover:bg-slate-700 hover:text-white transition-colors font-medium" title="Toggle Napoleon's Empire Extent">
+                    Empire Extent
+                </button>
+                <button id="btn-continental" class="bg-slate-800 text-slate-200 border border-slate-600 shadow-md text-xs px-3 py-1.5 rounded hover:bg-slate-700 hover:text-white transition-colors font-medium" title="Toggle Continental System">
+                    Continental System
+                </button>
+            </div>
+
+            <!-- Special map controls for 19th Century Alliances -->
+            <div id="alliance-controls" class="hidden absolute top-2.5 right-14 z-[1000] flex flex-wrap gap-2 justify-end max-w-md">
+                <button id="btn-island" class="bg-slate-800 text-slate-200 border border-slate-600 shadow-md text-xs px-3 py-1.5 rounded hover:bg-slate-700 hover:text-white transition-colors font-medium" title="Toggle Island Power">
+                    Island Power
+                </button>
+                <button id="btn-continental-powers" class="bg-slate-800 text-slate-200 border border-slate-600 shadow-md text-xs px-3 py-1.5 rounded hover:bg-slate-700 hover:text-white transition-colors font-medium" title="Toggle Continental Powers">
+                    Continental Powers
+                </button>
+                <button id="btn-holy" class="bg-slate-800 text-slate-200 border border-slate-600 shadow-md text-xs px-3 py-1.5 rounded hover:bg-slate-700 hover:text-white transition-colors font-medium" title="Toggle Holy Alliance">
+                    Holy Alliance
+                </button>
+                <button id="btn-quadruple" class="bg-slate-800 text-slate-200 border border-slate-600 shadow-md text-xs px-3 py-1.5 rounded hover:bg-slate-700 hover:text-white transition-colors font-medium" title="Toggle Quadruple Alliance">
+                    Quadruple Alliance
+                </button>
+                <button id="btn-quintuple" class="bg-slate-800 text-slate-200 border border-slate-600 shadow-md text-xs px-3 py-1.5 rounded hover:bg-slate-700 hover:text-white transition-colors font-medium" title="Toggle Quintuple Alliance">
+                    Quintuple Alliance
+                </button>
+            </div>
+        </div>
+    </div> <!-- End of view-explorer -->
+
+    <!-- View 2: The Important Concepts -->
+    <div id="view-concepts" class="hidden flex-1 bg-slate-900 overflow-y-auto p-6 md:p-12 w-full relative">
+        <!-- Floating Add Button for Concepts -->
+        <button onclick="openConceptModal()" class="fixed bottom-8 right-8 z-50 bg-emerald-600 hover:bg-emerald-500 text-white rounded-full p-4 shadow-xl hover:shadow-2xl transition-all hover:-translate-y-1 group" title="Add New Concept">
+            <svg class="w-6 h-6 transform group-hover:rotate-90 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+        </button>
+
+        <div id="concepts-container" class="max-w-4xl mx-auto space-y-8 pb-20">
+            <div class="border-b border-slate-700 pb-4">
+                <h2 class="text-3xl font-bold text-amber-400 serif">The Important Concepts</h2>
+                <p class="text-slate-400 mt-2 text-sm">A living glossary of foundational ideas in international relations and geopolitics.</p>
+            </div>
+            
+            <!-- Concept 1: Order as Fact vs Value -->
+            <div class="concept-card relative bg-slate-800/80 rounded-xl p-6 shadow-xl border border-slate-700" data-concept-index="0">
+                <button onclick="openConceptModal(0)" class="absolute top-4 right-4 text-slate-500 hover:text-amber-400 transition-colors z-10" title="Edit Concept">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                </button>
+                <h3 class="text-xl font-bold text-white mb-2 flex items-center gap-3">
+                    <svg class="w-6 h-6 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                    Order: Pattern + Continuity + Predictability
+                </h3>
+                <p class="text-slate-400 text-sm mb-6 ml-9">IR scholars engage in an ontological debate regarding global order, viewing it primarily through two distinct lenses:</p>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Fact -->
+                    <div class="bg-slate-900/50 p-5 rounded-lg border border-slate-600 flex flex-col h-full">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                                <h4 class="text-lg font-semibold text-emerald-400">Order as a Fact</h4>
+                            </div>
+                            <span class="inline-block bg-red-900/30 text-red-400 text-xs font-bold px-2 py-1 rounded border border-red-800/50 tracking-wider">NO RULE</span>
+                        </div>
+                        
+                        <div class="space-y-4 flex-grow">
+                            <div class="bg-slate-800/50 p-3 rounded border border-slate-700">
+                                <span class="text-xs uppercase text-slate-500 font-bold block mb-1">System</span>
+                                <p class="text-sm text-slate-300">The behavior of each actor becomes a necessary element in the calculation of the others.</p>
+                            </div>
+                            <div class="bg-slate-800/50 p-3 rounded border border-slate-700">
+                                <span class="text-xs uppercase text-slate-500 font-bold block mb-1">Game</span>
+                                <p class="text-sm text-slate-300">Uses of strategy to achieve specific goals or ends.</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-700">
+                            <span class="text-xs uppercase tracking-wider text-slate-500 font-bold mb-2 block">Theoretical Lens: Realism</span>
+                            <div class="flex flex-wrap gap-1.5">
+                                <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Competition</span>
+                                <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Conflict</span>
+                                <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">State-of-war</span>
+                                <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Power Politics</span>
+                                <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Rational</span>
+                                <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Egoistic</span>
+                                <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Raison d'Etat</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Value -->
+                    <div class="bg-slate-900/50 p-5 rounded-lg border border-slate-600 flex flex-col h-full">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                                <h4 class="text-lg font-semibold text-rose-400">Order as a Value</h4>
+                            </div>
+                            <span class="inline-block bg-emerald-900/30 text-emerald-400 text-xs font-bold px-2 py-1 rounded border border-emerald-800/50 tracking-wider">HAVE RULE</span>
+                        </div>
+                        
+                        <div class="space-y-4 flex-grow">
+                            <div class="bg-slate-800/50 p-3 rounded border border-slate-700">
+                                <span class="text-xs uppercase text-slate-500 font-bold block mb-1">Society</span>
+                                <p class="text-sm text-slate-300">An agreed-upon set of rules, values, and institutions.</p>
+                            </div>
+                            <div class="bg-slate-800/50 p-3 rounded border border-slate-700">
+                                <span class="text-xs uppercase text-slate-500 font-bold block mb-1">Normative Focus</span>
+                                <p class="text-sm text-slate-300">Represents the intrinsic values that a society actively agrees to adhere to.</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-700">
+                            <span class="text-xs uppercase tracking-wider text-slate-500 font-bold mb-2 block">Theoretical Lenses</span>
+                            
+                            <div class="mb-2">
+                                <span class="text-xs text-sky-400 block mb-1 font-semibold">Liberalism</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Cooperation</span>
+                                    <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Rules & Norms</span>
+                                    <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Interdependence</span>
+                                    <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Raison de Systeme</span>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <span class="text-xs text-purple-400 block mb-1 font-semibold">Constructivism</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Collective Identity</span>
+                                    <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-600">Integration</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Concept 2: Deterrence -->
+            <div class="concept-card relative bg-slate-800/80 rounded-xl p-6 shadow-xl border border-slate-700" data-concept-index="1">
+                <button onclick="openConceptModal(1)" class="absolute top-4 right-4 text-slate-500 hover:text-amber-400 transition-colors z-10" title="Edit Concept">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                </button>
+                <h3 class="text-xl font-bold text-white mb-2 flex items-center gap-3">
+                    <svg class="w-6 h-6 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    Deterrence: Denial vs. Punishment
+                </h3>
+                <p class="text-slate-400 text-sm mb-6 ml-9">A core strategy in international relations intended to dissuade an adversary from taking a hostile action by altering their cost-benefit calculus.</p>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Denial -->
+                    <div class="bg-slate-900/50 p-5 rounded-lg border border-slate-600 flex flex-col h-full">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                <h4 class="text-lg font-semibold text-indigo-400">Deterrence by Denial</h4>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-4 flex-grow">
+                            <p class="text-sm text-slate-300 leading-relaxed">
+                                Persuading an adversary that their attack will <b class="font-extrabold text-slate-50">fail to achieve its objectives</b>. It works by making the target too difficult to conquer or the defense so robust that the adversary realizes the effort is futile.
+                            </p>
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-700">
+                            <span class="text-xs uppercase tracking-wider text-slate-500 font-bold mb-2 block">Examples</span>
+                            <ul class="text-sm text-slate-400 list-disc list-inside space-y-1">
+                                <li>Missile defense systems (e.g., Iron Dome)</li>
+                                <li>Heavily fortified borders or terrain</li>
+                                <li>Strong conventional military presence</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <!-- Punishment -->
+                    <div class="bg-slate-900/50 p-5 rounded-lg border border-slate-600 flex flex-col h-full">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                <h4 class="text-lg font-semibold text-orange-400">Deterrence by Punishment</h4>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-4 flex-grow">
+                            <p class="text-sm text-slate-300 leading-relaxed">
+                                Persuading an adversary that even if their attack succeeds, the <b class="font-extrabold text-slate-50">subsequent retaliation</b> will be so severe that the costs will massively outweigh any potential benefits gained.
+                            </p>
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-700">
+                            <span class="text-xs uppercase tracking-wider text-slate-500 font-bold mb-2 block">Examples & Key Concepts</span>
+                            <ul class="text-sm text-slate-400 list-disc list-inside space-y-2">
+                                <li>Nuclear deterrence (Mutually Assured Destruction)</li>
+                                <li class="leading-snug"><b class="text-slate-300">Second-Strike Capability:</b> Ensuring a devastating retaliation is still guaranteed even after absorbing a massive surprise first strike.</li>
+                                <li>Threats of massive economic sanctions</li>
+                                <li>Strategic bombing campaigns</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Concept 3: Imperial Japanese Strategy -->
+            <div class="concept-card relative bg-slate-800/80 rounded-xl p-6 shadow-xl border border-slate-700" data-concept-index="2">
+                <button onclick="openConceptModal(2)" class="absolute top-4 right-4 text-slate-500 hover:text-amber-400 transition-colors z-10" title="Edit Concept">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                </button>
+                <h3 class="text-xl font-bold text-white mb-2 flex items-center gap-3">
+                    <svg class="w-6 h-6 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    The North vs. South Strategic Debate
+                </h3>
+                <p class="text-slate-400 text-sm mb-6 ml-9">In the years leading up to the Pacific War, the Japanese military establishment was fiercely divided on where the empire should expand to secure resources and establish its hegemony.</p>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- North -->
+                    <div class="bg-slate-900/50 p-5 rounded-lg border border-slate-600 flex flex-col h-full">
+                        <div class="flex items-center gap-2 mb-3 border-b border-slate-700 pb-2">
+                            <h4 class="text-lg font-semibold text-sky-400">Hokushin-ron (北進論)</h4>
+                        </div>
+                        <div class="space-y-4 flex-grow text-sm text-slate-300 leading-relaxed">
+                            <p><b class="font-bold text-white">The "Northern Expansion Doctrine":</b> Primarily championed by the Imperial Japanese Army (IJA).</p>
+                            <p>This doctrine argued that Japan's manifest destiny lay on the Asian mainland, specifically expanding from Manchuria northward into Siberia to neutralize the threat of the Soviet Union.</p>
+                            <p class="text-slate-400 italic bg-slate-800/50 p-3 rounded">This strategy suffered a severe setback after the IJA was heavily defeated by Soviet-Mongolian forces at the Battles of Khalkhin Gol (Nomonhan) in 1939, leading the Army to abandon its northern ambitions.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- South -->
+                    <div class="bg-slate-900/50 p-5 rounded-lg border border-slate-600 flex flex-col h-full">
+                        <div class="flex items-center gap-2 mb-3 border-b border-slate-700 pb-2">
+                            <h4 class="text-lg font-semibold text-rose-400">Nanshin-ron (南進論)</h4>
+                        </div>
+                        <div class="space-y-4 flex-grow text-sm text-slate-300 leading-relaxed">
+                            <p><b class="font-bold text-white">The "Southern Expansion Doctrine":</b> Primarily championed by the Imperial Japanese Navy (IJN).</p>
+                            <p>With the northern route checked by the Soviets, this doctrine advocated striking south into Southeast Asia and the Pacific. The goal was to seize resource-rich Western colonies (like Dutch East Indies oil and British Malaya rubber) to break US-led embargoes.</p>
+                            <p class="text-slate-400 italic bg-slate-800/50 p-3 rounded">This "head south" strategy was the direct path that led to the attack on Pearl Harbor.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Concept 4: Imperial Ideology -->
+            <div class="concept-card relative bg-slate-800/80 rounded-xl p-6 shadow-xl border border-slate-700" data-concept-index="3">
+                <button onclick="openConceptModal(3)" class="absolute top-4 right-4 text-slate-500 hover:text-amber-400 transition-colors z-10" title="Edit Concept">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                </button>
+                <h3 class="text-xl font-bold text-white mb-2 flex items-center gap-3">
+                    <svg class="w-6 h-6 text-fuchsia-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                    The Ideological & Spiritual Core of Imperial Japan
+                </h3>
+                <p class="text-slate-400 text-sm mb-6 ml-9">The unique socio-political and philosophical doctrines that fueled Japan's rapid modernization, nationalism, and ultimate military expansion during WWII.</p>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Duality -->
+                    <div class="bg-slate-900/50 p-5 rounded-lg border border-slate-600 flex flex-col h-full">
+                        <h4 class="text-lg font-semibold text-fuchsia-400 mb-4 border-b border-slate-700 pb-2">The Duality of Tech & Spirit</h4>
+                        <div class="space-y-3 text-sm text-slate-300 leading-relaxed flex-grow">
+                            <p><b class="font-bold text-white text-base block mb-1">Wakon Yōsai (和魂洋才)</b> <span class="text-slate-400">"Japanese Spirit, Western Learning"</span></p>
+                            <p>Originating during the Meiji Restoration, this became a foundational philosophy for modern imperial Japan. It dictated that Japan would aggressively adopt Western science, military technology, and industrialization, but would fiercely protect its traditional cultural core, morality, and reverence for the Emperor.</p>
+                            <p class="text-slate-400 italic bg-slate-800/50 p-3 rounded mt-4">The ultimate goal was to wield the mechanized might of the West while retaining the uncorrupted soul of the East.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Spiritual Core -->
+                    <div class="bg-slate-900/50 p-5 rounded-lg border border-slate-600 flex flex-col h-full">
+                        <h4 class="text-lg font-semibold text-emerald-400 mb-4 border-b border-slate-700 pb-2">The Spiritual Core</h4>
+                        <div class="space-y-5 text-sm text-slate-300 leading-relaxed flex-grow">
+                            <div>
+                                <b class="font-bold text-white block">Yamato-damashii (大和魂)</b>
+                                <span class="text-xs text-slate-400 block mb-1 italic">"The Yamato Spirit"</span>
+                                <p>Weaponized by state propaganda, it became synonymous with absolute loyalty to the Emperor, unyielding bravery, and the willingness to sacrifice one's life. The military believed this sheer willpower could overcome overwhelming US material supremacy.</p>
+                            </div>
+                            <div>
+                                <b class="font-bold text-white block">Kokutai (国体)</b>
+                                <span class="text-xs text-slate-400 block mb-1 italic">"National Polity" or "National Essence"</span>
+                                <p>The socio-political belief that Japan was fundamentally unique and superior because it was a family-state headed by an unbroken, divine imperial line (the Emperor as the sacred head, citizens as loyal limbs).</p>
+                            </div>
+                            <div>
+                                <b class="font-bold text-white block">Hakkō Ichiu (八紘一宇)</b>
+                                <span class="text-xs text-slate-400 block mb-1 italic">"All the World Under One Roof"</span>
+                                <p>The alleged divine mission to expand Japanese influence and unite the world (specifically Asia) under the benevolent rule of the Emperor. The primary ideological justification for the "Greater East Asia Co-Prosperity Sphere".</p>
+                            </div>
+                            <div>
+                                <b class="font-bold text-white block">Gyokusai (玉砕)</b>
+                                <span class="text-xs text-slate-400 block mb-1 italic">"Shattered Jewel"</span>
+                                <p>The concept of an honorable death—choosing to shatter beautifully like a jewel rather than survive in the absolute dishonor of surrender. This fueled fierce island defenses, "Banzai" charges, and Kamikaze (Tokkōtai) tactics.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Future concepts can be added here dynamically -->
+            
+        </div>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Event Form Modal -->
+    <div id="event-modal" class="modal-overlay fixed inset-0 z-[9999] hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-800 rounded-xl border border-slate-600 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col relative my-auto">
+            <div class="p-5 border-b border-slate-700 flex justify-between items-center bg-slate-900/50 rounded-t-xl shrink-0">
+                <h3 id="event-modal-title" class="text-xl font-bold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Add Custom Event
+                </h3>
+                <button onclick="closeEventModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto space-y-5">
+                <input type="hidden" id="event-id-input" value="">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Title</label>
+                        <input type="text" id="event-title-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2.5 text-sm text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" placeholder="e.g., Treaty of Versailles">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Year(s)</label>
+                        <input type="text" id="event-year-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2.5 text-sm text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" placeholder="e.g., 1919 or 1914-1918">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Category (Color Theme)</label>
+                        <select id="event-era-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2.5 text-sm text-white focus:border-amber-500 outline-none">
+                            <option value="westphalia">Westphalia (Fuchsia)</option>
+                            <option value="napoleonic">Napoleonic (Red)</option>
+                            <option value="vienna">Vienna (Amber)</option>
+                            <option value="ww1">World War 1 (Orange)</option>
+                            <option value="ww2">World War 2 (Rose)</option>
+                            <option value="cold-war">Cold War (Cyan)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Event Type (Icon)</label>
+                        <select id="event-type-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2.5 text-sm text-white focus:border-amber-500 outline-none">
+                            <option value="event">General Event</option>
+                            <option value="treaty">Treaty / Pact</option>
+                            <option value="conference">Conference / Summit</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-slate-900/50 rounded-lg border border-slate-700">
+                    <label class="block text-xs font-bold text-sky-400 uppercase tracking-wide mb-2 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        Map Location
+                    </label>
+                    <div class="flex gap-2 mb-3">
+                        <input type="number" step="any" id="event-lat-input" class="w-1/2 bg-slate-800 border border-slate-600 rounded p-2 text-sm text-white" placeholder="Latitude (e.g. 48.85)">
+                        <input type="number" step="any" id="event-lng-input" class="w-1/2 bg-slate-800 border border-slate-600 rounded p-2 text-sm text-white" placeholder="Longitude (e.g. 2.35)">
+                    </div>
+                    <button type="button" id="btn-pick-location" onclick="enableMapPicker()" class="w-full bg-slate-700 hover:bg-sky-700 text-white text-xs py-2 rounded transition-colors flex items-center justify-center gap-2 border border-slate-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
+                        Click here, then click on the map to set coordinates
+                    </button>
+                    <p id="picker-status" class="text-[10px] text-amber-400 mt-2 hidden text-center">Map picker active. Click anywhere on the map.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Geographic Name</label>
+                    <input type="text" id="event-location-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2.5 text-sm text-white outline-none" placeholder="e.g., Paris, France">
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Countries Involved</label>
+                        <input type="text" id="event-countries-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2.5 text-sm text-white outline-none" placeholder="e.g., France, Britain, Germany">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">ISO Codes (For Map Highlight)</label>
+                        <input type="text" id="event-iso-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2.5 text-sm text-white outline-none" placeholder="e.g., FRA, GBR, DEU">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Key Leaders</label>
+                    <input type="text" id="event-leaders-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2.5 text-sm text-white outline-none" placeholder="e.g., Woodrow Wilson, Clemenceau">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Reason / Context</label>
+                    <textarea id="event-reason-input" class="w-full bg-slate-900 border border-slate-600 rounded p-3 text-sm text-white outline-none min-h-[80px]" placeholder="What led to this event?"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">The Ripple Effect</label>
+                    <textarea id="event-ripple-input" class="w-full bg-slate-900 border border-slate-600 rounded p-3 text-sm text-white outline-none min-h-[80px]" placeholder="What were the long-term consequences?"></textarea>
+                </div>
+            </div>
+            
+            <div class="p-5 border-t border-slate-700 bg-slate-900/80 rounded-b-xl flex justify-end gap-3 shrink-0">
+                <button onclick="closeEventModal()" class="px-4 py-2 text-sm text-slate-300 hover:text-white transition-colors">Cancel</button>
+                <button onclick="saveEvent()" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold rounded shadow-lg transition-colors">Save Event</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Concept Form Modal -->
+    <div id="concept-modal" class="modal-overlay fixed inset-0 z-[9999] hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-800 rounded-xl border border-slate-600 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col relative my-auto">
+            <div class="p-5 border-b border-slate-700 flex justify-between items-center bg-slate-900/50 rounded-t-xl shrink-0">
+                <h3 id="concept-modal-title" class="text-xl font-bold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Add Custom Concept
+                </h3>
+                <button onclick="closeConceptModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto space-y-6">
+                <input type="hidden" id="concept-id-input" value="">
+                
+                <!-- Main Concept Details -->
+                <div class="space-y-4 bg-slate-900/50 p-5 rounded-lg border border-slate-700">
+                    <h4 class="text-sm font-bold text-amber-400 uppercase tracking-widest border-b border-slate-700 pb-2">Main Concept Details</h4>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Main Title</label>
+                        <input type="text" id="concept-title-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2.5 text-lg font-bold text-white focus:border-amber-500 outline-none" placeholder="e.g., Security Dilemma">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Main Description</label>
+                        <textarea id="concept-desc-input" class="w-full bg-slate-900 border border-slate-600 rounded p-3 text-sm text-slate-300 outline-none min-h-[80px]" placeholder="Briefly summarize the overarching concept..."></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Main Icon Color</label>
+                        <select id="concept-color-input" class="w-full bg-slate-900 border border-slate-600 rounded p-2.5 text-sm text-white focus:border-amber-500 outline-none">
+                            <option value="text-sky-400">Sky Blue</option>
+                            <option value="text-amber-500">Amber</option>
+                            <option value="text-red-500">Red</option>
+                            <option value="text-fuchsia-400">Fuchsia</option>
+                            <option value="text-emerald-400">Emerald</option>
+                            <option value="text-purple-400">Purple</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Sub-Cards Builder -->
+                <div class="space-y-4">
+                    <div class="flex justify-between items-end border-b border-slate-700 pb-2">
+                        <h4 class="text-sm font-bold text-sky-400 uppercase tracking-widest">Sub-Sections (Cards)</h4>
+                        <button onclick="addSubCard()" class="text-xs bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded transition-colors flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            Add Card
+                        </button>
+                    </div>
+                    
+                    <div id="sub-cards-container" class="space-y-4">
+                        <!-- Sub cards will be injected here -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-5 border-t border-slate-700 bg-slate-900/80 rounded-b-xl flex justify-end gap-3 shrink-0">
+                <button onclick="closeConceptModal()" class="px-4 py-2 text-sm text-slate-300 hover:text-white transition-colors">Cancel</button>
+                <button onclick="saveConcept()" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold rounded shadow-lg transition-colors">Save Concept</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- View Switching Logic ---
+        function switchView(viewId) {
+            const explorerView = document.getElementById('view-explorer');
+            const conceptsView = document.getElementById('view-concepts');
+            const navExplorer = document.getElementById('nav-explorer');
+            const navConcepts = document.getElementById('nav-concepts');
+
+            if (viewId === 'explorer') {
+                explorerView.classList.remove('hidden');
+                conceptsView.classList.add('hidden');
+                
+                // Active Nav Styles
+                navExplorer.className = "bg-slate-800 text-amber-400 px-3 py-1.5 md:py-2 rounded-md text-xs md:text-sm font-semibold transition-colors shadow-inner border border-slate-700";
+                navConcepts.className = "text-slate-400 hover:bg-slate-800 hover:text-slate-200 px-3 py-1.5 md:py-2 rounded-md text-xs md:text-sm font-semibold transition-colors border border-transparent";
+                
+                // Leaflet maps can sometimes glitch when hidden and reshown. This forces a size recalculation.
+                setTimeout(() => {
+                    if (typeof map !== 'undefined' && map) { map.invalidateSize(); }
+                }, 100);
+            } else if (viewId === 'concepts') {
+                explorerView.classList.add('hidden');
+                conceptsView.classList.remove('hidden');
+                
+                // Active Nav Styles
+                navConcepts.className = "bg-slate-800 text-amber-400 px-3 py-1.5 md:py-2 rounded-md text-xs md:text-sm font-semibold transition-colors shadow-inner border border-slate-700";
+                navExplorer.className = "text-slate-400 hover:bg-slate-800 hover:text-slate-200 px-3 py-1.5 md:py-2 rounded-md text-xs md:text-sm font-semibold transition-colors border border-transparent";
+            }
+        }
+
+        // --- Categories & Icons Definitions ---
+        const eraColors = {
+            'westphalia': 'text-fuchsia-400',
+            'napoleonic': 'text-red-400',
+            'vienna': 'text-amber-400',
+            'ww1': 'text-orange-400',
+            'ww2': 'text-rose-400',
+            'cold-war': 'text-cyan-400'
+        };
+
+        const typeIcons = {
+            'conference': `<svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>`,
+            'treaty': `<svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>`,
+            'event': `<svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path></svg>`
+        };
+
+        // --- Geopolitical Data ---
+        // Initialize from local storage if available, otherwise use default
+        const CUSTOM_DATA_KEY = 'geopolitical-timeline-custom-events';
+        const CUSTOM_CONCEPTS_KEY = 'geopolitical-timeline-custom-concepts';
+        
+        // Load custom events
+        let savedCustomEvents = [];
+        try {
+            savedCustomEvents = JSON.parse(localStorage.getItem(CUSTOM_DATA_KEY) || '[]');
+        } catch(e) { console.error("Error loading custom events", e); }
+
+        let historyData = [
+            {
+                year: "1648",
+                title: "Peace of Westphalia",
+                era: "westphalia",
+                type: "treaty",
+                coords: [51.96, 7.62],
+                zoom: 5,
+                location: "Osnabrück and Münster, Westphalia",
+                countries: "Holy Roman Empire, France, Sweden, Spain, Dutch Republic",
+                isoCodes: ["DEU", "FRA", "SWE", "ESP", "NLD", "AUT"],
+                leaders: "Emperor Ferdinand III, King Louis XIV, Queen Christina",
+                reason: "Negotiated to end the devastating Thirty Years' War (and Eighty Years' War), which had ravaged Europe through religious and dynastic conflict.",
+                ripple: "Established the foundational concept of 'Westphalian sovereignty' and reaffirmed 'cuius regio, eius religio' (whose realm, his religion)—granting states the exclusive right to govern their territory and choose their own religion without external interference."
+            },
+            {
+                year: "1789–1799",
+                title: "French Revolution",
+                era: "napoleonic",
+                type: "event",
+                coords: [48.8566, 2.3522],
+                zoom: 5,
+                location: "Paris, France",
+                countries: "France",
+                isoCodes: ["FRA"],
+                leaders: "King Louis XVI, Robespierre, Napoleon Bonaparte (late stage)",
+                reason: "Driven by severe financial crisis, social inequality, and Enlightenment ideals challenging absolute monarchy and feudal privileges.",
+                ripple: "Shattered the absolute monarchy system, introduced radical concepts of nationalism and citizenship, and terrified surrounding conservative empires."
+            },
+            {
+                year: "1803–1815",
+                title: "Napoleonic Wars",
+                era: "napoleonic",
+                type: "event",
+                coords: [48.8566, 2.3522], 
+                zoom: 4,
+                location: "European Continent",
+                countries: "France vs. Coalitions (Britain, Russia, Prussia, Austria)",
+                isoCodes: ["FRA", "GBR", "RUS", "DEU", "AUT"],
+                leaders: "Napoleon Bonaparte, Tsar Alexander I, Duke of Wellington",
+                reason: "Napoleon sought to expand French hegemony across Europe while foreign monarchies aimed to crush the revolution and restore the French king.",
+                ripple: "Utilized mass mobilization (levée en masse) to conquer Europe, spreading revolutionary legal and social ideals, forcing the continent into a total war scenario."
+            },
+            {
+                year: "1812",
+                title: "Napoleon's Invasion of Russia",
+                era: "napoleonic",
+                type: "event",
+                coords: [55.7558, 37.6173], // Moscow
+                zoom: 4,
+                location: "Russian Empire (Advance to Moscow)",
+                countries: "French Empire (Grande Armée) vs. Russian Empire",
+                isoCodes: ["FRA", "RUS"],
+                leaders: "Napoleon Bonaparte, Tsar Alexander I, Mikhail Kutuzov",
+                reason: "Napoleon invaded with a massive army to force Tsar Alexander I to cease trading with British merchants and force him back into the Continental System.",
+                ripple: "The Russians retreated deeply into their territory, employing a brutal 'scorched earth' strategy that burned crops and resources. The harsh winter and starvation decimated the Grande Armée, marking the fatal turning point of Napoleon's reign."
+            },
+            {
+                year: "1814–1815",
+                title: "Congress of Vienna (Concert of Europe)",
+                era: "vienna",
+                type: "conference",
+                coords: [48.2082, 16.3738],
+                zoom: 5,
+                location: "Vienna, Austrian Empire",
+                countries: "Austria, Britain, Russia, Prussia, France",
+                isoCodes: ["AUT", "GBR", "RUS", "DEU", "FRA"],
+                leaders: "Klemens von Metternich, Lord Castlereagh, Tsar Alexander I, Talleyrand",
+                reason: "Following Napoleon's defeat, the major powers needed to redraw the map of Europe and create a system to prevent further massive wars.",
+                ripple: "Created the 'Metternich System'—a conservative balance of power designed to suppress nationalism, maintain monarchies, and ensure no single state dominated."
+            },
+            {
+                year: "1815",
+                title: "Formation of the German Confederation",
+                era: "vienna",
+                type: "treaty",
+                coords: [50.1109, 8.6821],
+                zoom: 6,
+                location: "Frankfurt, Germany",
+                countries: "Austria, Prussia, and 37 other German states",
+                isoCodes: ["DEU", "AUT"],
+                leaders: "Emperor Francis I (Austria), King Frederick William III (Prussia)",
+                reason: "Established by the Congress of Vienna to replace the destroyed Holy Roman Empire. It was meant to act as a decentralized military buffer zone in Central Europe.",
+                ripple: "Sparked the 'German dualism' rivalry—a decades-long struggle between Austria and Prussia over who would ultimately control and unify the German-speaking world."
+            },
+            {
+                year: "1853–1856",
+                title: "Crimean War",
+                era: "vienna",
+                type: "event",
+                coords: [44.9521, 34.1024],
+                zoom: 5,
+                location: "Crimean Peninsula, Russian Empire",
+                countries: "Russia vs. Ottoman Empire, France, Britain, Sardinia",
+                isoCodes: ["RUS", "TUR", "FRA", "GBR", "ITA"],
+                leaders: "Tsar Nicholas I, Emperor Napoleon III, Lord Palmerston",
+                reason: "Russia attempted to capitalize on the declining Ottoman Empire to gain territory and warm-water ports; France and Britain intervened to maintain the balance of power.",
+                ripple: "Effectively shattered the unity of the Concert of Europe, proving the major powers were willing to fight each other again to secure imperial interests."
+            },
+            {
+                year: "1860s–1902",
+                title: "Britain's Splendid Isolation",
+                era: "vienna",
+                type: "treaty",
+                coords: [51.5074, -0.1278],
+                zoom: 4,
+                location: "London, United Kingdom",
+                countries: "Great Britain",
+                isoCodes: ["GBR"],
+                leaders: "Queen Victoria, Lord Salisbury",
+                reason: "A deliberate foreign policy choice by Britain to avoid permanent entangling alliances in Europe, relying instead on its massive navy and overseas empire.",
+                ripple: "Allowed Britain to act as an offshore 'balancer' of European politics, until rising threats from a unified Germany and a defeated Russia forced them to seek allies."
+            },
+            {
+                year: "1870–1871",
+                title: "Franco-Prussian War & German Unification",
+                era: "vienna",
+                type: "event",
+                coords: [48.8014, 2.1204],
+                zoom: 5,
+                location: "Versailles, France (Proclamation of Unification)",
+                countries: "Prussia (German states) vs. France",
+                isoCodes: ["DEU", "FRA"],
+                leaders: "Otto von Bismarck, Emperor Napoleon III, Kaiser Wilhelm I",
+                reason: "Bismarck deliberately provoked France into war to unite the independent southern German states with Prussia against a common enemy.",
+                ripple: "Resulted in a humiliated France (losing Alsace-Lorraine) and the creation of the German Empire—a massive, industrial military titan that permanently broke the European balance of power."
+            },
+            {
+                year: "1879",
+                title: "The Dual Alliance",
+                era: "vienna",
+                type: "treaty",
+                coords: [52.5200, 13.4050],
+                zoom: 4,
+                location: "Berlin, German Empire",
+                countries: "German Empire, Austria-Hungary",
+                isoCodes: ["DEU", "AUT", "HUN"],
+                leaders: "Otto von Bismarck, Emperor Franz Joseph I",
+                reason: "Bismarck sought to secure Germany's southern flank and prevent Austria from allying with a revanchist France or an unpredictable Russia.",
+                ripple: "Anchored Central European diplomacy. It was a strict defensive pact that obligated each to aid the other if attacked by Russia."
+            },
+            {
+                year: "1881",
+                title: "Austro-Serbian Alliance",
+                era: "vienna",
+                type: "treaty",
+                coords: [44.8125, 20.4612],
+                zoom: 6,
+                location: "Belgrade, Serbia / Vienna, Austria",
+                countries: "Austria-Hungary, Serbia",
+                isoCodes: ["AUT", "HUN", "SRB"],
+                leaders: "King Milan I (Serbia), Emperor Franz Joseph I",
+                reason: "Serbia, needing protection and diplomatic validation after the Balkan conflicts, signed a secret treaty trading political independence for Austrian backing.",
+                ripple: "Turned Serbia into a virtual political and economic protectorate of Vienna, planting the seeds of deep nationalist resentment among the Serbian populace."
+            },
+            {
+                year: "1882",
+                title: "The Triple Alliance",
+                era: "vienna",
+                type: "treaty",
+                coords: [41.9028, 12.4964],
+                zoom: 4,
+                location: "Vienna, Austro-Hungarian Empire",
+                countries: "Germany, Austria-Hungary, Italy",
+                isoCodes: ["DEU", "AUT", "HUN", "ITA"],
+                leaders: "Otto von Bismarck, King Umberto I",
+                reason: "Italy was furious with France for seizing Tunis (North Africa) in 1881, driving them to seek defensive backing from the Central Powers.",
+                ripple: "Solidified the Central European power block. If any member was attacked by two or more great powers, the others would provide military assistance."
+            },
+            {
+                year: "1884–1885",
+                title: "Berlin Conference",
+                era: "vienna",
+                type: "conference",
+                coords: [52.5200, 13.4050],
+                zoom: 3,
+                location: "Berlin, German Empire",
+                countries: "Major European Powers",
+                isoCodes: ["DEU", "GBR", "FRA", "PRT", "BEL", "ESP", "ITA"],
+                leaders: "Otto von Bismarck, King Leopold II",
+                reason: "To avoid European war over conflicting colonial claims in Africa, Bismarck organized a conference to establish rules for the 'effective occupation' of African territory.",
+                ripple: "Formalized the 'Scramble for Africa', devastating the continent while temporarily shifting great power competition away from European soil."
+            },
+            {
+                year: "1894",
+                title: "Franco-Russian Alliance",
+                era: "vienna",
+                type: "treaty",
+                coords: [59.9343, 30.3351],
+                zoom: 4,
+                location: "St. Petersburg, Russian Empire / Paris, France",
+                countries: "France, Russia",
+                isoCodes: ["FRA", "RUS"],
+                leaders: "Tsar Alexander III, President Sadi Carnot",
+                reason: "Both nations felt isolated. France needed a counterweight against Germany; Russia needed capital for industrialization after Bismarck let the Reinsurance Treaty lapse.",
+                ripple: "Germany's ultimate nightmare was realized: the continent was now divided into two armed camps, establishing the immediate threat of a two-front war for Germany."
+            },
+            {
+                year: "1899 & 1907",
+                title: "The Hague Conventions",
+                era: "vienna",
+                type: "treaty",
+                coords: [52.0705, 4.3007],
+                zoom: 6,
+                location: "The Hague, Netherlands",
+                countries: "Global Powers",
+                isoCodes: ["NLD", "RUS", "USA", "GBR", "FRA", "DEU"],
+                leaders: "Tsar Nicholas II (Initiator)",
+                reason: "An attempt to curb the massive arms race and establish formal international mechanisms to resolve disputes peacefully before they escalated to war.",
+                ripple: "While failing to stop WWI, they established the first formal laws of war, definitions of war crimes, and the Permanent Court of Arbitration."
+            },
+            {
+                year: "1903",
+                title: "May Coup in Serbia",
+                era: "vienna",
+                type: "event",
+                coords: [44.8125, 20.4612],
+                zoom: 6,
+                location: "Belgrade, Kingdom of Serbia",
+                countries: "Serbia",
+                isoCodes: ["SRB"],
+                leaders: "King Alexander I (assassinated), King Peter I",
+                reason: "Military officers, disgusted by the subservience of the Obrenović dynasty to Austria-Hungary, violently overthrew the king and queen.",
+                ripple: "Installed the Karađorđević dynasty, which was fiercely nationalist and aligned with Russia, abruptly breaking Austria's political hold over Serbia."
+            },
+            {
+                year: "1904",
+                title: "The Entente Cordiale",
+                era: "vienna",
+                type: "treaty",
+                coords: [51.5074, -0.1278],
+                zoom: 5,
+                location: "London, United Kingdom / Paris, France",
+                countries: "Great Britain, France",
+                isoCodes: ["GBR", "FRA"],
+                leaders: "King Edward VII, Foreign Minister Théophile Delcassé",
+                reason: "Driven by mutual fear of a rising Germany and a desire to settle long-standing colonial disputes in North Africa (Egypt and Morocco).",
+                ripple: "Officially ended Britain's 'Splendid Isolation'. While not a formal military alliance, it created a strong diplomatic bond between the two historic rivals."
+            },
+            {
+                year: "1904–1905",
+                title: "Russo-Japanese War",
+                era: "vienna",
+                type: "event",
+                coords: [38.8000, 121.2333],
+                zoom: 3,
+                location: "Manchuria, Yellow Sea, Sea of Japan",
+                countries: "Empire of Japan, Russian Empire",
+                isoCodes: ["RUS", "JPN"],
+                leaders: "Emperor Meiji, Tsar Nicholas II",
+                reason: "Clashing imperial ambitions over dominance in Manchuria and the Korean Peninsula.",
+                ripple: "Japan stunningly defeated a European power. This established Japan as a global power, exposed severe Russian military weakness, and shifted British fears entirely toward Germany."
+            },
+            {
+                year: "1905–1906",
+                title: "First Moroccan Crisis",
+                era: "vienna",
+                type: "event",
+                coords: [35.7595, -5.8340],
+                zoom: 5,
+                location: "Tangier, Morocco",
+                countries: "Germany, France, Britain",
+                isoCodes: ["DEU", "FRA", "GBR", "MAR"],
+                leaders: "Kaiser Wilhelm II",
+                reason: "Germany deliberately challenged French influence in Morocco to test the strength of the newly formed Anglo-French Entente Cordiale.",
+                ripple: "The strategy backfired spectacularly. Instead of breaking the Entente, it pushed Britain and France much closer together in shared fear of German aggression."
+            },
+            {
+                year: "1906–1909",
+                title: "The Pig War",
+                era: "vienna",
+                type: "event",
+                coords: [44.8125, 20.4612],
+                zoom: 6,
+                location: "Austro-Serbian Border",
+                countries: "Austria-Hungary, Serbia",
+                isoCodes: ["AUT", "HUN", "SRB"],
+                leaders: "King Peter I, Emperor Franz Joseph I",
+                reason: "Austria-Hungary attempted to economically crush the new, independent-minded Serbian government by banning the import of Serbian livestock.",
+                ripple: "Serbia successfully found new markets (like France). The failed embargo proved Serbian resilience and fueled intense, militant nationalism and anti-Austrian hatred."
+            },
+            {
+                year: "1907",
+                title: "Anglo-Russian Convention",
+                era: "vienna",
+                type: "treaty",
+                coords: [59.9343, 30.3351],
+                zoom: 3,
+                location: "St. Petersburg, Russian Empire",
+                countries: "Britain, Russia (and France)",
+                isoCodes: ["GBR", "RUS", "FRA"],
+                leaders: "King Edward VII, Tsar Nicholas II",
+                reason: "Britain, terrified of the German naval buildup, and Russia, weakened by the Japanese war, agreed to settle their 'Great Game' colonial disputes in Central Asia.",
+                ripple: "This final treaty completed the 'Triple Entente' (Britain, France, Russia). Europe was now firmly divided into two opposing, heavily armed blocs."
+            },
+            {
+                year: "1911",
+                title: "Second Moroccan (Agadir) Crisis",
+                era: "vienna",
+                type: "event",
+                coords: [30.4200, -9.5981],
+                zoom: 5,
+                location: "Agadir, Morocco",
+                countries: "Germany, France, Britain",
+                isoCodes: ["DEU", "FRA", "GBR", "MAR"],
+                leaders: "Kaiser Wilhelm II",
+                reason: "Germany deployed the gunboat 'Panther' to the Moroccan port of Agadir to challenge French troops, demanding territorial compensation.",
+                ripple: "Resulted in France establishing a full protectorate over Morocco. More importantly, it terrified Britain into secret naval agreements to defend the French coast."
+            },
+            {
+                year: "1912–1913",
+                title: "The Balkan Wars & The Eastern Question",
+                era: "vienna",
+                type: "event",
+                coords: [42.0000, 21.0000],
+                zoom: 5,
+                location: "Balkan Peninsula",
+                countries: "Balkan League vs. Ottoman Empire",
+                isoCodes: ["SRB", "GRC", "BGR", "MNE", "TUR"],
+                leaders: "Various Balkan monarchs",
+                reason: "The Balkan League united to push the weakening Ottoman Empire ('The Sick Man of Europe') entirely out of the European continent.",
+                ripple: "Created a massive power vacuum. A greatly expanded and militarized Serbia emerged, deeply terrifying Austria-Hungary and turning the Balkans into the 'powder keg' of Europe."
+            },
+            {
+                year: "June 28, 1914",
+                title: "Assassination of Archduke Franz Ferdinand",
+                era: "ww1",
+                type: "event",
+                coords: [43.8563, 18.4131],
+                zoom: 7,
+                location: "Sarajevo, Austro-Hungarian Empire (Bosnia)",
+                countries: "Austria-Hungary, Serbia (Black Hand)",
+                isoCodes: ["AUT", "HUN", "SRB", "BIH"],
+                leaders: "Archduke Franz Ferdinand, Gavrilo Princip",
+                reason: "Princip, a Bosnian Serb nationalist backed by elements in Serbia, assassinated the Austrian heir to liberate South Slavs from Austro-Hungarian rule.",
+                ripple: "This was the spark. It provided Austria-Hungary with the pretext they had been waiting for to finally crush Serbia militarily."
+            },
+            {
+                year: "July–Aug 1914",
+                title: "July Crisis & Mass Mobilization",
+                era: "ww1",
+                type: "event",
+                coords: [48.2082, 16.3738],
+                zoom: 4,
+                location: "European Capitals",
+                countries: "All Major European Powers",
+                isoCodes: ["DEU", "AUT", "HUN", "SRB", "RUS", "FRA", "GBR"],
+                leaders: "Kaiser Wilhelm II, Tsar Nicholas II, Emperor Franz Joseph I",
+                reason: "Austria declared war on Serbia. Russia mobilized to protect Serbia. Germany mobilized against Russia and France due to the Schlieffen Plan.",
+                ripple: "The rigid alliance systems operated exactly as designed, disastrously turning a localized Balkan conflict into a continental war in a matter of weeks."
+            },
+            {
+                year: "1914–1918",
+                title: "World War I",
+                era: "ww1",
+                type: "event",
+                coords: [50.0000, 10.0000],
+                zoom: 4,
+                location: "Europe, Middle East, Africa, Pacific Islands",
+                countries: "Allied Powers vs. Central Powers",
+                isoCodes: ["DEU", "AUT", "HUN", "TUR", "BGR", "GBR", "FRA", "RUS", "ITA", "USA"],
+                leaders: "Wilhelm II, George V, Clemenceau, Wilson, Nicholas II",
+                reason: "The catastrophic failure of diplomatic conflict resolution, fueled by decades of militarism, nationalism, and imperial competition.",
+                ripple: "Industrialized slaughter collapsed four empires (Russian, German, Austro-Hungarian, Ottoman), redrew the global map, and scarred a generation."
+            },
+            {
+                year: "1919",
+                title: "League of Nations & Racial Equality Proposal",
+                era: "ww1",
+                type: "conference",
+                coords: [46.2044, 6.1432],
+                zoom: 5,
+                location: "Paris, France / Geneva, Switzerland",
+                countries: "Victorious Allies",
+                isoCodes: ["GBR", "FRA", "ITA", "JPN", "USA"],
+                leaders: "Woodrow Wilson, Makino Nobuaki",
+                reason: "The Paris Peace Conference attempted to create an international body to prevent future wars through collective security and diplomacy.",
+                ripple: "Japan's proposal to include a racial equality clause was rejected by Western powers. This hypocrisy deeply alienated Tokyo, sowing seeds for future Pacific conflict."
+            },
+            {
+                year: "1920",
+                title: "Siam Joins the League of Nations",
+                era: "ww1",
+                type: "treaty",
+                coords: [13.7563, 100.5018],
+                zoom: 5,
+                location: "Bangkok, Siam / Geneva, Switzerland",
+                countries: "Siam (Thailand)",
+                isoCodes: ["THA"],
+                leaders: "King Vajiravudh (Rama VI), Prince Charoon",
+                reason: "After strategically declaring war on the Central Powers in 1917 and sending an expeditionary force to Europe, Siam secured a seat at the Paris Peace Conference and joined the League as a founding member.",
+                ripple: "A massive diplomatic triumph. It cemented Siam's status as the only fully independent Southeast Asian nation, recognized as a sovereign peer on the world stage, and paved the way for the successful abolition of unequal treaties and extraterritoriality."
+            },
+            {
+                year: "September 1923",
+                title: "Great Kantō Earthquake",
+                era: "ww1",
+                type: "event",
+                coords: [35.6762, 139.6503],
+                zoom: 6,
+                location: "Tokyo & Yokohama, Empire of Japan",
+                countries: "Empire of Japan",
+                isoCodes: ["JPN"],
+                leaders: "Prime Minister Yamamoto Gonnohyōe",
+                reason: "A catastrophic 7.9 magnitude earthquake struck the Kantō plain, triggering massive firestorms that destroyed Tokyo and Yokohama, killing over 100,000 people.",
+                ripple: "The immense cost of rebuilding forced the government to issue 'Earthquake Bonds,' deeply destabilizing the banking sector and triggering the 1927 Shōwa Financial Crisis. It also sparked ethnic violence and heightened social paranoia."
+            },
+            {
+                year: "May 1924",
+                title: "US Immigration Act of 1924",
+                era: "ww1",
+                type: "event",
+                coords: [38.8951, -77.0364],
+                zoom: 4,
+                location: "Washington D.C., USA",
+                countries: "USA, Empire of Japan",
+                isoCodes: ["USA", "JPN"],
+                leaders: "President Calvin Coolidge",
+                reason: "The US Congress passed a highly restrictive immigration law that included an 'Asian Exclusion Act,' effectively banning all immigration from Japan and other Asian nations.",
+                ripple: "Caused massive public outrage in Japan. Following the rejection of the 1919 Racial Equality Proposal, this act solidified the Japanese belief that the Western-led international order was inherently racist, fueling militant nationalism and anti-American sentiment."
+            },
+            {
+                year: "1929–1931",
+                title: "The Great Depression (Japanese Crisis)",
+                era: "ww2",
+                type: "event",
+                coords: [35.6762, 139.6503],
+                zoom: 4,
+                location: "Tokyo, Empire of Japan",
+                countries: "Empire of Japan, USA",
+                isoCodes: ["JPN", "USA"],
+                leaders: "Takahashi Korekiyo",
+                reason: "The 1929 global crash devastated Japan's silk exports, exacerbating the 1920s 'silent depression'. Rural economies collapsed, and Western protectionist tariffs convinced leaders the global order was rigged.",
+                ripple: "While Finance Minister Takahashi engineered a brilliant economic recovery through unorthodox fiscal policies, intense societal suffering fueled mass disillusionment with democracy. The military seized on this anger, justifying the upcoming invasion of Manchuria as securing a vital economic 'life-line'."
+            },
+            {
+                year: "1931–1932",
+                title: "Mukden Incident & Manchukuo",
+                era: "ww2",
+                type: "event",
+                coords: [41.8057, 123.4315],
+                zoom: 4,
+                location: "Mukden (Shenyang), Manchuria",
+                countries: "Empire of Japan, Republic of China",
+                isoCodes: ["JPN", "CHN"],
+                leaders: "Emperor Hirohito, Chiang Kai-shek",
+                reason: "Rogue Japanese military officers bombed their own railway as a false-flag pretext to invade and conquer resource-rich Manchuria.",
+                ripple: "Japan established the puppet state of Manchukuo. This blatantly illegal aggression exposed the complete inability of the League of Nations to stop a major military power."
+            },
+            {
+                year: "1933",
+                title: "Japan Withdraws from the League",
+                era: "ww2",
+                type: "event",
+                coords: [46.2044, 6.1432],
+                zoom: 5,
+                location: "Geneva, Switzerland",
+                countries: "Empire of Japan, League of Nations",
+                isoCodes: ["JPN", "CHE"],
+                leaders: "Yōsuke Matsuoka",
+                reason: "The League of Nations adopted the Lytton Report, which officially condemned the Japanese invasion of Manchuria and refused to recognize Manchukuo.",
+                ripple: "The Japanese delegation dramatically walked out. This effectively destroyed the League's credibility and signaled the beginning of the breakdown of the post-WWI order."
+            },
+            {
+                year: "March 1938",
+                title: "Anschluss (Annexation of Austria)",
+                era: "ww2",
+                type: "event",
+                coords: [48.2082, 16.3738],
+                zoom: 5,
+                location: "Vienna, Austria",
+                countries: "Nazi Germany, Austria",
+                isoCodes: ["DEU", "AUT"],
+                leaders: "Adolf Hitler, Kurt Schuschnigg",
+                reason: "Hitler aimed to unite all German-speaking peoples into a single 'Greater Germany' and blatantly violated the Treaty of Versailles by sending troops to annex his native Austria without firing a shot.",
+                ripple: "The lack of military response from Britain and France heavily emboldened Hitler, proving his appeasement strategy worked. It directly set the stage for his next target: Czechoslovakia."
+            },
+            {
+                year: "August 1939",
+                title: "Molotov-Ribbentrop Pact",
+                era: "ww2",
+                type: "treaty",
+                coords: [55.7558, 37.6173],
+                zoom: 4,
+                location: "Moscow, USSR",
+                countries: "Nazi Germany, USSR",
+                isoCodes: ["DEU", "RUS", "POL", "LTU", "LVA", "EST", "FIN", "ROU"],
+                leaders: "Adolf Hitler, Joseph Stalin, Joachim von Ribbentrop, Vyacheslav Molotov",
+                reason: "A shocking non-aggression pact between ideological enemies. Hitler sought to avoid a two-front war before invading Poland; Stalin bought time to rebuild the Red Army and expand Soviet territory.",
+                ripple: "Contained a secret protocol dividing Eastern Europe into German and Soviet spheres of influence. This directly greenlit Hitler's invasion of Poland days later, effectively starting WWII and sealing the fate of the Baltic states."
+            },
+            {
+                year: "September 1939",
+                title: "Invasion of Poland & Outbreak of WWII",
+                era: "ww2",
+                type: "event",
+                coords: [52.2297, 21.0122],
+                zoom: 4,
+                location: "Poland",
+                countries: "Nazi Germany, USSR, Poland, Britain, France",
+                isoCodes: ["DEU", "RUS", "POL", "GBR", "FRA"],
+                leaders: "Adolf Hitler, Joseph Stalin, Neville Chamberlain",
+                reason: "Acting on the secret protocols of the Molotov-Ribbentrop Pact, Germany invaded Poland from the west on Sept 1, followed by the USSR invading from the east on Sept 17.",
+                ripple: "The unprovoked joint invasion finally forced Britain and France to abandon appeasement and declare war on Germany, officially igniting World War II in Europe."
+            },
+            {
+                year: "May–June 1940",
+                title: "Blitzkrieg & The Fall of France",
+                era: "ww2",
+                type: "event",
+                coords: [48.8566, 2.3522],
+                zoom: 5,
+                location: "France (Paris & Vichy)",
+                countries: "Nazi Germany, France",
+                isoCodes: ["DEU", "FRA"],
+                leaders: "Adolf Hitler, Philippe Pétain, Charles de Gaulle",
+                reason: "Germany unleashed 'Blitzkrieg' (lightning war) tactics—rapid, highly coordinated attacks using mechanized armor and close air support. They bypassed the fortified Maginot Line, completely overwhelming Allied forces.",
+                ripple: "France shockingly surrendered in just six weeks. The nation was split into a German-occupied zone and 'Vichy France' (1940–1944), a collaborationist puppet state. Britain was left standing completely alone in Europe."
+            },
+            {
+                year: "September 1940",
+                title: "Tripartite Pact ('Don't Miss the Bus')",
+                era: "ww2",
+                type: "treaty",
+                coords: [52.5200, 13.4050],
+                zoom: 4,
+                location: "Berlin, Nazi Germany",
+                countries: "Nazi Germany, Fascist Italy, Empire of Japan",
+                isoCodes: ["DEU", "ITA", "JPN"],
+                leaders: "Adolf Hitler, Benito Mussolini, Yōsuke Matsuoka",
+                reason: "Watching Germany's stunning Blitzkrieg victories, Japanese leadership panicked that they might 'miss the bus' on dividing the world's colonial spoils. They formalized a military alliance with Germany and Italy.",
+                ripple: "Solidified the Axis Powers. It was intended as a warning to deter the United States from entering the conflict, but it backfired by convincing Washington that the European and Pacific wars were part of a single, unified global threat."
+            },
+            {
+                year: "April 1941",
+                title: "Soviet-Japanese Neutrality Pact",
+                era: "ww2",
+                type: "treaty",
+                coords: [55.7558, 37.6173],
+                zoom: 4,
+                location: "Moscow, USSR",
+                countries: "USSR, Empire of Japan",
+                isoCodes: ["RUS", "JPN"],
+                leaders: "Joseph Stalin, Yōsuke Matsuoka",
+                reason: "Fearing a devastating two-front war against both Nazi Germany and Japan, the USSR sought to secure its eastern border. Japan, meanwhile, wanted to secure its northern flank before expanding south into the Pacific.",
+                ripple: "Secured the Soviet Far East, allowing Stalin to transfer crucial Siberian divisions to defend Moscow when Hitler launched Operation Barbarossa just two months later. For Japan, it cleared the path for their southern expansion, ultimately leading to Pearl Harbor."
+            },
+            {
+                year: "June 1941",
+                title: "Operation Barbarossa",
+                era: "ww2",
+                type: "event",
+                coords: [53.9006, 27.5590],
+                zoom: 4,
+                location: "Eastern Front, Soviet Union",
+                countries: "Nazi Germany, USSR",
+                isoCodes: ["DEU", "RUS", "UKR", "BLR", "LVA", "LTU", "EST"],
+                leaders: "Adolf Hitler, Joseph Stalin",
+                reason: "Hitler broke the 1939 Molotov-Ribbentrop non-aggression pact to fulfill his ideological goal of conquering 'Lebensraum' (living space) in the East and destroying Soviet communism.",
+                ripple: "Opened the largest and deadliest theater of war in human history. The brutal conflict eventually broke the German war machine and set the stage for the Soviet domination of Eastern Europe."
+            },
+            {
+                year: "1941",
+                title: "The 1941 Complex (Global Escalation)",
+                era: "ww2",
+                type: "event",
+                coords: [21.3444, -157.9514],
+                zoom: 2,
+                location: "Global Fronts (Eastern Europe & The Pacific)",
+                countries: "Germany, USSR, Japan, USA",
+                isoCodes: ["DEU", "RUS", "JPN", "USA"],
+                leaders: "Hitler, Stalin, Hideki Tojo, FDR",
+                reason: "Driven by the geopolitical vulnerability of sharing massive borders with many potentially hostile nations, the USSR sought to expand and create buffer zones. Concurrently, Hitler launched Operation Barbarossa to crush them, and months later, Japan attacked Pearl Harbor.",
+                ripple: "The European conflict merged with the Asian conflict into a truly global total war, pulling both the USA and the USSR completely into the fight."
+            },
+            {
+                year: "August 1941",
+                title: "Atlantic Conference",
+                era: "ww2",
+                type: "conference",
+                coords: [47.3800, -54.0000],
+                zoom: 5,
+                location: "Placentia Bay, Newfoundland",
+                countries: "USA, Great Britain",
+                isoCodes: ["USA", "GBR", "CAN"],
+                leaders: "Franklin D. Roosevelt, Winston Churchill",
+                reason: "A secret meeting to align US and British goals before the US formally entered WWII, resulting in the Atlantic Charter.",
+                ripple: "Laid the ideological foundation for the post-war world, emphasizing self-determination, free trade, and inspiring anti-colonial movements globally."
+            },
+            {
+                year: "December 7, 1941",
+                title: "Surprise Attack on Pearl Harbor",
+                era: "ww2",
+                type: "event",
+                coords: [21.3444, -157.9514],
+                zoom: 5,
+                location: "Pearl Harbor, Hawaii, USA",
+                countries: "Empire of Japan, USA",
+                isoCodes: ["JPN", "USA"],
+                leaders: "Hideki Tojo, Isoroku Yamamoto, FDR",
+                reason: "Using the 'ABCD encirclement' (America, Britain, China, Dutch) as a pretext, Japan launched a preemptive strike to cripple the US Pacific Fleet. The goal was a quick, decisive victory to force a diplomatic settlement ('Modus Vivendi').",
+                ripple: "Due to translation delays at the Japanese embassy, the attack began before a formal declaration of war was delivered. This perceived treachery ('day of infamy') instantly unified the American public, forcing the US fully into WWII against the Axis Powers."
+            },
+            {
+                year: "January 1943",
+                title: "Casablanca Conference",
+                era: "ww2",
+                type: "conference",
+                coords: [33.5731, -7.5898],
+                zoom: 5,
+                location: "Casablanca, French Morocco",
+                countries: "USA, Great Britain, Free France",
+                isoCodes: ["USA", "GBR", "FRA", "MAR"],
+                leaders: "FDR, Winston Churchill, Charles de Gaulle",
+                reason: "To plan the Allied European strategy for the next phase of World War II.",
+                ripple: "Established the controversial policy of demanding 'unconditional surrender' from the Axis powers, ensuring the war would be fought to complete victory."
+            },
+            {
+                year: "November 1943",
+                title: "Tehran Conference",
+                era: "ww2",
+                type: "conference",
+                coords: [35.6892, 51.3890],
+                zoom: 5,
+                location: "Tehran, Iran",
+                countries: "USA, USSR, Great Britain (The Big Three)",
+                isoCodes: ["USA", "RUS", "GBR", "IRN"],
+                leaders: "FDR, Joseph Stalin, Winston Churchill",
+                reason: "The first meeting of the 'Big Three' to coordinate military strategy against Nazi Germany.",
+                ripple: "Solidified the commitment to open a 'second front' in Western Europe (Operation Overlord/D-Day) to relieve pressure on the Soviet Red Army."
+            },
+            {
+                year: "November 1943",
+                title: "Cairo Conference",
+                era: "ww2",
+                type: "conference",
+                coords: [30.0444, 31.2357],
+                zoom: 5,
+                location: "Cairo, Egypt",
+                countries: "USA, Great Britain, Republic of China",
+                isoCodes: ["USA", "GBR", "CHN", "EGY"],
+                leaders: "FDR, Winston Churchill, Chiang Kai-shek",
+                reason: "To outline the Allied position against Japan during WWII and make decisions about post-war Asia.",
+                ripple: "Declared that Japan would be stripped of all Pacific islands seized since 1914 and that stolen territories, like Manchuria and Taiwan, would be restored to China."
+            },
+            {
+                year: "July 1944",
+                title: "Bretton Woods Conference",
+                era: "ww2",
+                type: "conference",
+                coords: [44.2583, -71.4468],
+                zoom: 5,
+                location: "Bretton Woods, New Hampshire, USA",
+                countries: "44 Allied Nations",
+                isoCodes: ["USA", "GBR"],
+                leaders: "Harry Dexter White (US), John Maynard Keynes (UK)",
+                reason: "To rebuild the shattered global capitalist system and prevent the economic nationalism that contributed to WWII.",
+                ripple: "Created the IMF and the World Bank, pegging currencies to the US Dollar (backed by gold), establishing Western economic dominance for decades."
+            },
+            {
+                year: "February 1945",
+                title: "Yalta Conference",
+                era: "ww2",
+                type: "conference",
+                coords: [44.4952, 34.1663],
+                zoom: 5,
+                location: "Yalta, Crimean Peninsula, USSR",
+                countries: "USA, USSR, Great Britain",
+                isoCodes: ["USA", "RUS", "GBR", "UKR"],
+                leaders: "FDR, Joseph Stalin, Winston Churchill",
+                reason: "To discuss the post-war reorganization of Germany and Europe as the defeat of Nazi Germany became imminent.",
+                ripple: "Agreed to split Germany into occupation zones. Stalin promised free elections in Eastern Europe (which he later broke), setting the stage for the Cold War."
+            },
+            {
+                year: "April 1945",
+                title: "San Francisco Conference",
+                era: "ww2",
+                type: "conference",
+                coords: [37.7749, -122.4194],
+                zoom: 5,
+                location: "San Francisco, California, USA",
+                countries: "50 Allied Nations",
+                isoCodes: ["USA", "GBR", "RUS", "FRA", "CHN"],
+                leaders: "Various international diplomats",
+                reason: "To finalize the creation of a new, robust international organization to replace the failed League of Nations.",
+                ripple: "Resulted in the signing of the United Nations Charter, establishing the UN as the primary forum for global diplomacy and conflict resolution."
+            },
+            {
+                year: "July 1945",
+                title: "Trinity Test & Potsdam Conference",
+                era: "ww2",
+                type: "conference",
+                coords: [52.3958, 13.0614],
+                zoom: 5,
+                location: "Potsdam, Germany / New Mexico, USA",
+                countries: "USA, USSR, Great Britain",
+                isoCodes: ["USA", "RUS", "GBR", "DEU"],
+                leaders: "Harry S. Truman, Joseph Stalin, Winston Churchill / Clement Attlee",
+                reason: "To finalize post-war borders in Europe and issue the Potsdam Declaration demanding Japan's unconditional surrender, which threatened the Emperor's status. During the conference, Truman successfully tested the first atomic bomb.",
+                ripple: "Fearing for the Emperor, Japan delayed surrender and desperately sought USSR mediation, completely unaware Stalin was secretly preparing to invade them. Furthermore, Truman's hint to Stalin about a 'new weapon' fueled Soviet paranoia, accelerating the nuclear arms race."
+            },
+            {
+                year: "August 1945",
+                title: "Atomic Bombings of Hiroshima & Nagasaki",
+                era: "ww2",
+                type: "event",
+                coords: [34.3853, 132.4553],
+                zoom: 5,
+                location: "Hiroshima and Nagasaki, Japan",
+                countries: "USA, Empire of Japan",
+                isoCodes: ["USA", "JPN"],
+                leaders: "Harry S. Truman, Emperor Hirohito",
+                reason: "To force Japan's surrender without a costly invasion of the Japanese home islands, and to demonstrate US nuclear capability to the USSR.",
+                ripple: "Ushered in the nuclear age, demonstrating unprecedented destructive power and fundamentally altering the nature of global warfare and diplomacy."
+            },
+            {
+                year: "September 1945",
+                title: "Surrender of Japan",
+                era: "ww2",
+                type: "treaty",
+                coords: [35.3392, 139.7543],
+                zoom: 5,
+                location: "Tokyo Bay, Japan (Aboard the USS Missouri)",
+                countries: "Empire of Japan, Allied Powers",
+                isoCodes: ["USA", "JPN", "GBR", "RUS", "CHN"],
+                leaders: "Emperor Hirohito, Douglas MacArthur",
+                reason: "Following the atomic bombings and the Soviet invasion of Manchuria, Japan's leadership concluded that the war was entirely unwinnable.",
+                ripple: "Officially ended World War II. Led to the US occupation of Japan, the dismantling of the Japanese Empire, and the reshaping of East Asian geopolitics."
+            },
+            {
+                year: "1947–1991",
+                title: "The Cold War",
+                era: "cold-war",
+                type: "event",
+                coords: [52.5200, 13.4050],
+                zoom: 2,
+                location: "Global Standoff (Berlin as Symbolic Center)",
+                countries: "USA (NATO) vs. USSR (Warsaw Pact)",
+                isoCodes: ["USA", "RUS", "DEU", "CUB", "VNM", "PRK", "KOR", "AFG"],
+                leaders: "Truman, Stalin, Kennedy, Khrushchev, Reagan, Gorbachev",
+                reason: "The defeat of fascism left a power vacuum filled by two ideologically opposed superpowers armed with nuclear weapons.",
+                ripple: "Replaced the multipolar European balance of power with a bipolar global standoff, characterized by nuclear deterrence and proxy wars worldwide."
+            },
+            {
+                year: "April 1949",
+                title: "North Atlantic Treaty (NATO)",
+                era: "cold-war",
+                type: "treaty",
+                coords: [38.8951, -77.0364],
+                zoom: 4,
+                location: "Washington D.C., USA",
+                countries: "USA, Canada, and Western European Nations",
+                isoCodes: ["USA", "CAN", "GBR", "FRA", "ITA", "NOR", "BEL", "NLD", "DNK", "PRT", "ISL", "LUX"],
+                leaders: "Harry S. Truman",
+                reason: "Driven by the Berlin Blockade and fear of Soviet expansion, Western nations sought a mutual defense pact.",
+                ripple: "Established the principle of collective defense ('an attack against one is an attack against all'), firmly anchoring US military power in Europe."
+            },
+            {
+                year: "August 1949",
+                title: "First Soviet Nuclear Test (RDS-1)",
+                era: "cold-war",
+                type: "event",
+                coords: [50.4333, 77.8167],
+                zoom: 5,
+                location: "Semipalatinsk Test Site, Kazakh SSR (Soviet Union)",
+                countries: "USSR, USA",
+                isoCodes: ["RUS", "KAZ", "USA"],
+                leaders: "Joseph Stalin, Harry S. Truman",
+                reason: "The Soviet Union rapidly accelerated its nuclear weapons program through espionage and intense resource allocation to break the United States' post-WWII nuclear monopoly.",
+                ripple: "Stunned the West by ending the US atomic monopoly years earlier than expected. This permanently altered the Cold War dynamic, triggering a massive global nuclear arms race and the doctrine of Mutually Assured Destruction (MAD)."
+            },
+            {
+                year: "September 1951",
+                title: "Treaty of San Francisco",
+                era: "cold-war",
+                type: "treaty",
+                coords: [37.7749, -122.4194],
+                zoom: 5,
+                location: "San Francisco, California, USA",
+                countries: "Japan and 48 Allied Nations",
+                isoCodes: ["USA", "JPN"],
+                leaders: "Shigeru Yoshida, Dean Acheson",
+                reason: "To formally end World War II with Japan, end the US occupation, and integrate Japan into the Western anti-communist bloc.",
+                ripple: "Restored full sovereignty to Japan and established the US-Japan Security Treaty, turning former bitter enemies into staunch Cold War allies."
+            },
+            {
+                year: "July 1954",
+                title: "Geneva Accords",
+                era: "cold-war",
+                type: "treaty",
+                coords: [46.2044, 6.1432],
+                zoom: 5,
+                location: "Geneva, Switzerland",
+                countries: "France, Viet Minh, USSR, PRC, USA, UK",
+                isoCodes: ["FRA", "VNM", "RUS", "CHN", "USA", "GBR", "CHE"],
+                leaders: "Pierre Mendès France, Zhou Enlai, Vyacheslav Molotov",
+                reason: "To settle outstanding issues resulting from the Korean War and the First Indochina War following the French defeat at Dien Bien Phu.",
+                ripple: "Temporarily partitioned Vietnam at the 17th parallel, planting the direct seeds for the devastating Vietnam War when nationwide elections were cancelled."
+            },
+            {
+                year: "September 1954",
+                title: "SEATO (Manila Pact)",
+                era: "cold-war",
+                type: "treaty",
+                coords: [14.5995, 120.9842],
+                zoom: 5,
+                location: "Manila, Philippines",
+                countries: "USA, UK, France, Australia, NZ, Thailand, Philippines, Pakistan",
+                isoCodes: ["USA", "GBR", "FRA", "AUS", "NZL", "THA", "PHL", "PAK"],
+                leaders: "John Foster Dulles",
+                reason: "The US sought to create an 'Asian NATO' to block further communist gains in Southeast Asia following the partition of Vietnam.",
+                ripple: "While it justified US intervention in Vietnam, SEATO was largely ineffective due to internal divisions and was eventually dissolved in 1977."
+            },
+            {
+                year: "April 1955",
+                title: "Bandung Conference",
+                era: "cold-war",
+                type: "conference",
+                coords: [-6.9147, 107.6098],
+                zoom: 5,
+                location: "Bandung, Indonesia",
+                countries: "29 Asian and African Nations",
+                isoCodes: ["IDN", "IND", "CHN", "EGY", "SRB"],
+                leaders: "Sukarno, Jawaharlal Nehru, Zhou Enlai",
+                reason: "Newly independent nations met to promote Afro-Asian economic and cultural cooperation and to oppose colonialism or neocolonialism.",
+                ripple: "A landmark moment that led directly to the creation of the Non-Aligned Movement, allowing developing nations to resist pressure from the US and USSR."
+            },
+            {
+                year: "May 1955",
+                title: "Warsaw Pact Signing",
+                era: "cold-war",
+                type: "treaty",
+                coords: [52.2297, 21.0122],
+                zoom: 5,
+                location: "Warsaw, Poland",
+                countries: "USSR and 7 Eastern Bloc States",
+                isoCodes: ["RUS", "POL", "DEU", "CZE", "SVK", "HUN", "ROU", "BGR", "ALB"],
+                leaders: "Nikita Khrushchev",
+                reason: "A direct Soviet reaction to West Germany's integration into NATO. The USSR needed a formalized military alliance to control its satellite states.",
+                ripple: "Solidified the militarized division of Europe. The Pact was primarily used by the USSR to crush internal dissent in Eastern Europe (e.g., Hungary 1956, Prague 1968)."
+            },
+            {
+                year: "July 1955",
+                title: "Geneva Summit",
+                era: "cold-war",
+                type: "conference",
+                coords: [46.2044, 6.1432],
+                zoom: 5,
+                location: "Geneva, Switzerland",
+                countries: "USA, USSR, UK, France",
+                isoCodes: ["USA", "RUS", "GBR", "FRA", "CHE"],
+                leaders: "Dwight Eisenhower, Nikita Khrushchev, Anthony Eden",
+                reason: "The first meeting of the 'Big Four' leaders since 1945, aimed at reducing international tensions and discussing European security.",
+                ripple: "Produced the 'Spirit of Geneva'—a brief thawing of the Cold War. Though few concrete agreements were made, it opened a crucial line of superpower dialogue."
+            },
+            {
+                year: "April 1961",
+                title: "Bay of Pigs Invasion",
+                era: "cold-war",
+                type: "event",
+                coords: [22.2536, -81.0264],
+                zoom: 6,
+                location: "Bay of Pigs, Cuba",
+                countries: "USA, Cuba",
+                isoCodes: ["USA", "CUB"],
+                leaders: "John F. Kennedy, Fidel Castro",
+                reason: "A CIA-sponsored paramilitary invasion by Cuban exiles intended to overthrow Fidel Castro's newly established communist government.",
+                ripple: "The invasion was a disastrous failure. It deeply embarrassed the US, solidified Castro's power, and pushed Cuba directly into a tight alliance with the USSR."
+            },
+            {
+                year: "June 1961",
+                title: "Vienna Summit",
+                era: "cold-war",
+                type: "conference",
+                coords: [48.2082, 16.3738],
+                zoom: 5,
+                location: "Vienna, Austria",
+                countries: "USA, USSR",
+                isoCodes: ["USA", "RUS", "AUT"],
+                leaders: "John F. Kennedy, Nikita Khrushchev",
+                reason: "A high-stakes meeting where a young JFK hoped to establish a working relationship with Khrushchev following the Bay of Pigs disaster.",
+                ripple: "Khrushchev perceived JFK as weak and issued aggressive ultimatums regarding Berlin, directly accelerating the crisis that led to the Berlin Wall."
+            },
+            {
+                year: "July 1961",
+                title: "ASA Formation",
+                era: "cold-war",
+                type: "treaty",
+                coords: [13.7563, 100.5018],
+                zoom: 5,
+                location: "Bangkok, Thailand",
+                countries: "Federation of Malaya, Philippines, Thailand",
+                isoCodes: ["MYS", "PHL", "THA"],
+                leaders: "Tunku Abdul Rahman, Carlos P. Garcia, Sarit Thanarat",
+                reason: "To foster economic, social, and cultural cooperation among non-communist Southeast Asian states independent of major world powers.",
+                ripple: "Though short-lived due to territorial disputes, the Association of Southeast Asia (ASA) was the crucial organizational precursor to the formation of ASEAN."
+            },
+            {
+                year: "August 1961",
+                title: "Construction of the Berlin Wall",
+                era: "cold-war",
+                type: "event",
+                coords: [52.5162, 13.3777],
+                zoom: 6,
+                location: "Berlin, East Germany",
+                countries: "East Germany (GDR), USSR vs. West Germany (FRG), USA",
+                isoCodes: ["DEU", "RUS", "USA"],
+                leaders: "Nikita Khrushchev, Walter Ulbricht, JFK",
+                reason: "Erected by the East German government to halt the massive 'brain drain' and defection of millions of citizens fleeing to the democratic West through divided Berlin.",
+                ripple: "Became the ultimate, physical symbol of the 'Iron Curtain' and the Cold War divide, trapping millions of East Germans and escalating superpower tensions."
+            },
+            {
+                year: "November 1961",
+                title: "Operation Mongoose",
+                era: "cold-war",
+                type: "event",
+                coords: [23.1136, -82.3666],
+                zoom: 5,
+                location: "Cuba (Covert Operations)",
+                countries: "USA, Cuba",
+                isoCodes: ["USA", "CUB"],
+                leaders: "JFK, Robert F. Kennedy, Fidel Castro",
+                reason: "Following the failed Bay of Pigs invasion, the Kennedy administration authorized a massive covert CIA program of sabotage, psychological warfare, and assassination plots aimed at overthrowing the Cuban government.",
+                ripple: "These aggressive covert actions convinced Castro and the USSR that a full US military invasion was imminent, directly prompting Khrushchev to secretly deploy nuclear missiles to Cuba for deterrence."
+            },
+            {
+                year: "October 1962",
+                title: "The Cuban Missile Crisis",
+                era: "cold-war",
+                type: "event",
+                coords: [23.1136, -82.3666],
+                zoom: 4,
+                location: "Havana, Cuba / Washington D.C. / Moscow",
+                countries: "USA, USSR, Cuba",
+                isoCodes: ["USA", "RUS", "CUB"],
+                leaders: "JFK, Nikita Khrushchev, Fidel Castro",
+                reason: "The US discovered Soviet nuclear missiles deployed in Cuba, placed there to counter US missiles in Europe and protect Castro's regime.",
+                ripple: "The absolute peak of Cold War brinkmanship. It was the closest humanity has ever come to intentional, civilization-ending nuclear war, leading to a subsequent thaw and arms control treaties."
+            },
+            {
+                year: "August 1963",
+                title: "Partial Test Ban Treaty",
+                era: "cold-war",
+                type: "treaty",
+                coords: [55.7558, 37.6173],
+                zoom: 4,
+                location: "Moscow, USSR",
+                countries: "USA, USSR, UK",
+                isoCodes: ["USA", "RUS", "GBR"],
+                leaders: "JFK, Nikita Khrushchev",
+                reason: "A direct result of the Cuban Missile Crisis terror; superpowers sought to slow the arms race and mitigate the catastrophic environmental impact of nuclear fallout.",
+                ripple: "Banned nuclear weapons tests in the atmosphere, outer space, and under water. It was the first major triumph of international nuclear arms control."
+            },
+            {
+                year: "July 1969",
+                title: "Apollo 11 & The Space Race",
+                era: "cold-war",
+                type: "event",
+                coords: [28.5623, -80.5774],
+                zoom: 4,
+                location: "Cape Canaveral, USA / Sea of Tranquility, Moon",
+                countries: "USA, USSR",
+                isoCodes: ["USA", "RUS"],
+                leaders: "John F. Kennedy (Initiated), Richard Nixon, Leonid Brezhnev",
+                reason: "The USSR initially dominated space (Sputnik, Yuri Gagarin). The US massively mobilized NASA resources to fulfill JFK's pledge to land a man on the moon before the decade ended.",
+                ripple: "Neil Armstrong's moonwalk secured a massive ideological and technological victory for the US. It demonstrated American industrial supremacy and effectively ended the Space Race."
+            },
+            {
+                year: "1969–1979",
+                title: "Détente",
+                era: "cold-war",
+                type: "treaty",
+                coords: [60.1695, 24.9354],
+                zoom: 4,
+                location: "Helsinki (Symbolic for Helsinki Accords)",
+                countries: "USA, USSR",
+                isoCodes: ["USA", "RUS"],
+                leaders: "Richard Nixon, Leonid Brezhnev",
+                reason: "Following the terrifying brinkmanship of the Cuban Missile Crisis, both superpowers sought to ease tensions, reduce the risk of nuclear war, and slow the arms race.",
+                ripple: "Led to significant arms control treaties (like SALT I) and the Helsinki Accords, temporarily thawing the Cold War before tensions flared again with the Soviet invasion of Afghanistan."
+            },
+            {
+                year: "1980s",
+                title: "Glasnost & Perestroika",
+                era: "cold-war",
+                type: "event",
+                coords: [55.7558, 37.6173],
+                zoom: 4,
+                location: "Moscow, USSR",
+                countries: "USSR",
+                isoCodes: ["RUS"],
+                leaders: "Mikhail Gorbachev",
+                reason: "Glasnost ('openness') and Perestroika ('restructuring') were reforms introduced by Mikhail Gorbachev in the 1980s to revitalize the stagnant Soviet Union. Glasnost allowed unprecedented freedom of speech and transparency, while Perestroika aimed to decentralize the economy and introduce market-like reforms.",
+                ripple: "These policies inadvertently unleashed unstoppable nationalist independence movements and political dissent, directly leading to the fall of communism and the 1991 dissolution of the USSR."
+            },
+            {
+                year: "November 1989",
+                title: "Fall of the Berlin Wall",
+                era: "cold-war",
+                type: "event",
+                coords: [52.5162, 13.3777],
+                zoom: 6,
+                location: "Berlin, East/West Germany",
+                countries: "East Germany, West Germany, USSR, USA",
+                isoCodes: ["DEU", "USA", "RUS"],
+                leaders: "Mikhail Gorbachev, Helmut Kohl, George H.W. Bush",
+                reason: "Following months of peaceful protests and a confusing press conference by East German officials, thousands of citizens flooded the checkpoints. Border guards, lacking orders and facing a massive crowd, opened the gates.",
+                ripple: "Symbolized the definitive end of the Iron Curtain and the impending collapse of the Soviet Bloc. It paved the way for German reunification in 1990 and the triumphant spread of liberal democracy across Eastern Europe."
+            },
+            {
+                year: "1990–1991",
+                title: "Gulf War & UNSC Resolutions",
+                era: "cold-war",
+                type: "treaty",
+                coords: [29.3117, 47.4818],
+                zoom: 5,
+                location: "Kuwait / Iraq / UN Headquarters",
+                countries: "Iraq, Kuwait, USA, UN Coalition",
+                isoCodes: ["IRQ", "KWT", "USA", "GBR", "FRA", "SAU"],
+                leaders: "George H.W. Bush, Saddam Hussein, Mikhail Gorbachev",
+                reason: "Iraq invaded and annexed Kuwait. In a rare moment of unity as the Cold War faded, the United Nations Security Council (with both US and USSR cooperation) passed a series of resolutions authorizing 'all necessary means' to expel Iraqi forces.",
+                ripple: "Demonstrated a briefly functioning, US-led 'New World Order' where the UN Security Council operated effectively as a collective security mechanism, without the paralyzing superpower vetoes that characterized the Cold War era."
+            },
+            {
+                year: "December 1991",
+                title: "Fall of the Soviet Union",
+                era: "cold-war",
+                type: "event",
+                coords: [55.7558, 37.6173], // Moscow
+                zoom: 4,
+                location: "Moscow, Russia",
+                countries: "USSR, USA",
+                isoCodes: ["RUS", "USA"],
+                leaders: "Mikhail Gorbachev, Boris Yeltsin, George H.W. Bush",
+                reason: "Economic stagnation, the drain of the arms race, and Gorbachev's sweeping reforms (Glasnost and Perestroika) inadvertently unleashed unstoppable nationalist independence movements.",
+                ripple: "Marked the definitive end of the Cold War. The bipolar global order collapsed entirely, leaving the United States as the sole global superpower and creating 15 newly independent nations."
+            }
+        ];
+
+        // Append custom events
+        historyData = historyData.concat(savedCustomEvents);
+
+        // --- Declare variables to fix ReferenceError ---
+        let customLayers = {};
+        let countryHighlightLayer = null;
+        let worldGeoJsonData = null;
+        let currentSelectedIndex = -1; // Track active index
+        
+        // Notes system variables
+        let currentSelectedTitle = "";
+        let noteSaveTimeout = null;
+        const NOTES_STORAGE_KEY = 'geopolitical-timeline-notes';
+
+        // --- Fetch GeoJSON data for map highlights ---
+        fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+            .then(response => response.json())
+            .then(data => {
+                worldGeoJsonData = data;
+            })
+            .catch(error => console.error("Failed to load GeoJSON:", error));
+
+        // --- Initialize Leaflet Map ---
+        const map = L.map('map', {
+            zoomControl: false, 
+        }).setView([48.8566, 2.3522], 3);
+
+        L.control.zoom({ position: 'topright' }).addTo(map);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 10
+        }).addTo(map);
+
+        const markers = [];
+        const latlngs = [];
+
+        const defaultIcon = L.divIcon({
+            className: 'custom-icon',
+            html: `<div style="background-color: #64748b; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #0f172a;"></div>`,
+            iconSize: [12, 12],
+            iconAnchor: [6, 6]
+        });
+
+        const activeIcon = L.divIcon({
+            className: 'custom-icon-active',
+            html: `<div style="background-color: #fbbf24; width: 16px; height: 16px; border-radius: 50%; border: 3px solid #0f172a; box-shadow: 0 0 10px #fbbf24;"></div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+        });
+
+        // Initialize pathLine BEFORE calling renderMapMarkers
+        let pathLine = null;
+
+        // Function to render map markers
+        function renderMapMarkers() {
+            // Clear existing markers
+            markers.forEach(m => map.removeLayer(m));
+            markers.length = 0;
+            latlngs.length = 0;
+
+            historyData.forEach((event, index) => {
+                const coords = Array.isArray(event.coords) ? event.coords : [event.lat || 0, event.lng || 0]; // fallback
+                latlngs.push(coords);
+                const marker = L.marker(coords, { icon: defaultIcon })
+                    .bindPopup(`<b>${event.year}</b><br/>${event.title}`)
+                    .addTo(map);
+                
+                marker.on('click', () => selectEvent(index));
+                markers.push(marker);
+            });
+
+            // Re-draw path line if it exists
+            if (pathLine) {
+                pathLine.setLatLngs(latlngs);
+            } else {
+                // Create it if it doesn't exist yet
+                pathLine = L.polyline(latlngs, {
+                    color: '#334155',
+                    weight: 2,
+                    opacity: 0.5,
+                    dashArray: '5, 10'
+                }).addTo(map);
+            }
+        }
+
+        renderMapMarkers(); // Initial render
+
+        const timelineContainer = document.getElementById('timeline-container');
+        
+        // Function to render timeline items
+        function renderTimeline() {
+            timelineContainer.innerHTML = '';
+            historyData.forEach((event, index) => {
+                const el = document.createElement('div');
+                el.className = 'timeline-item cursor-pointer p-3 rounded-lg border-l-4 border-transparent hover:bg-slate-800 transition-colors duration-200';
+                el.id = `timeline-item-${index}`;
+                // Support custom events that might not have an era predefined in eraColors
+                const eraColorClass = eraColors[event.era] || 'text-emerald-400'; 
+                const typeIconSvg = typeIcons[event.type] || typeIcons['event'];
+
+                el.innerHTML = `
+                    <div class="flex items-center gap-1.5 text-xs font-bold tracking-wider ${eraColorClass}">
+                        <span class="text-slate-400" title="${(event.type || 'event').charAt(0).toUpperCase() + (event.type || 'event').slice(1)}">${typeIconSvg}</span>
+                        <span>${event.year}</span>
+                    </div>
+                    <div class="text-sm text-slate-200 font-medium mt-1 leading-snug">${event.title}</div>
+                `;
+                el.onclick = () => selectEvent(index);
+                timelineContainer.appendChild(el);
+            });
+        }
+
+        renderTimeline(); // Initial render
+
+        // --- Bionic Reading Formatter ---
+        function toBionic(text) {
+            if (!text) return "";
+            return text.replace(/[a-zA-ZÀ-ÿ]+/g, function(word) {
+                let boldLen = 1;
+                if (word.length === 2) boldLen = 1;
+                else if (word.length === 3) boldLen = 2;
+                else if (word.length === 4) boldLen = 2;
+                else boldLen = Math.ceil(word.length * 0.4);
+                
+                // Emphasize the bolded part with a slightly brighter text color
+                return `<b class="font-extrabold text-slate-50">${word.substring(0, boldLen)}</b>${word.substring(boldLen)}`;
+            });
+        }
+
+        function selectEvent(index) {
+            currentSelectedIndex = index;
+            const event = historyData[index];
+            currentSelectedTitle = event.title; // Set globally for notes saving
+
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('detail-panel').classList.remove('hidden');
+            document.getElementById('detail-panel').classList.add('flex');
+
+            const eraColorClass = eraColors[event.era] || 'text-emerald-400';
+            const typeIconSvg = typeIcons[event.type] || typeIcons['event'];
+
+            const yearEl = document.getElementById('detail-year');
+            yearEl.innerHTML = `<span class="text-slate-400 mr-1" title="${(event.type||'').charAt(0).toUpperCase() + (event.type||'').slice(1)}">${typeIconSvg}</span> ${event.year}`;
+            yearEl.className = `font-bold tracking-widest text-sm flex items-center ${eraColorClass}`;
+            
+            document.getElementById('detail-title').textContent = event.title;
+            document.getElementById('detail-location').textContent = event.location;
+            document.getElementById('detail-countries').textContent = event.countries;
+            document.getElementById('detail-leaders').textContent = event.leaders;
+            
+            // Apply Bionic Reading to these heavy-text sections
+            document.getElementById('detail-reason').innerHTML = toBionic(event.reason);
+            document.getElementById('detail-ripple').innerHTML = toBionic(event.ripple);
+
+            // Load saved notes for this event
+            const savedNotes = JSON.parse(localStorage.getItem(NOTES_STORAGE_KEY) || '{}');
+            document.getElementById('detail-notes').value = savedNotes[currentSelectedTitle] || '';
+            document.getElementById('save-status').classList.add('hidden');
+
+            document.querySelectorAll('.timeline-item').forEach(el => el.classList.remove('active'));
+            const activeEl = document.getElementById(`timeline-item-${index}`);
+            if(activeEl) {
+                activeEl.classList.add('active');
+                activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            // Clear custom overlays and hide controls
+            clearCustomLayers();
+            document.getElementById('napoleon-controls').classList.add('hidden');
+            document.getElementById('alliance-controls').classList.add('hidden');
+
+            // Show controls based on context (only for predefined)
+            if (event.title === "Napoleonic Wars" || event.title === "Napoleon's Invasion of Russia") {
+                document.getElementById('napoleon-controls').classList.remove('hidden');
+            } else if (event.title === "Congress of Vienna (Concert of Europe)" || event.title === "Britain's Splendid Isolation") {
+                document.getElementById('alliance-controls').classList.remove('hidden');
+            }
+
+            // Invalidate size to ensure map fills its flex container correctly
+            const mapDiv = document.getElementById('map');
+            
+            const targetCoords = Array.isArray(event.coords) ? event.coords : [event.lat || 0, event.lng || 0];
+
+            if (mapDiv && mapDiv.clientHeight > 0) {
+                map.invalidateSize();
+                map.flyTo(targetCoords, event.zoom || 5, {
+                    duration: 1.5,
+                    easeLinearity: 0.25
+                });
+            } else {
+                map.setView(targetCoords, event.zoom || 5);
+            }
+
+            markers.forEach((m, i) => {
+                if (i === index) {
+                    m.setIcon(activeIcon);
+                    m.setZIndexOffset(1000);
+                    m.openPopup();
+                } else {
+                    m.setIcon(defaultIcon);
+                    m.setZIndexOffset(0);
+                }
+            });
+
+            // Handle Geographical Highlighting
+            if (countryHighlightLayer) {
+                map.removeLayer(countryHighlightLayer);
+                countryHighlightLayer = null;
+            }
+
+            if (worldGeoJsonData && event.isoCodes) {
+                // Handle cases where isoCodes might be a comma-separated string instead of array
+                let codesArray = Array.isArray(event.isoCodes) ? event.isoCodes : 
+                                 (typeof event.isoCodes === 'string' ? event.isoCodes.split(',').map(s=>s.trim()) : []);
+
+                const filteredFeatures = worldGeoJsonData.features.filter(f => codesArray.includes(f.id));
+                
+                if (filteredFeatures.length > 0) {
+                    countryHighlightLayer = L.geoJSON(filteredFeatures, {
+                        style: {
+                            color: '#4ade80',     // Bright green stroke
+                            weight: 2,
+                            fillColor: '#22c55e', // Subtle green fill
+                            fillOpacity: 0.15,
+                            dashArray: '4'
+                        }
+                    }).addTo(map);
+                }
+            }
+        }
+
+        // --- Note Saving Logic ---
+        function saveCurrentNote() {
+            if (!currentSelectedTitle) return;
+            
+            // Get current note text
+            const noteText = document.getElementById('detail-notes').value;
+            
+            // Fetch existing notes dictionary from local storage
+            const notes = JSON.parse(localStorage.getItem(NOTES_STORAGE_KEY) || '{}');
+            
+            // Update and save
+            notes[currentSelectedTitle] = noteText;
+            localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+
+            // Show UI feedback
+            const statusEl = document.getElementById('save-status');
+            statusEl.classList.remove('hidden');
+            statusEl.textContent = 'Saving...';
+            statusEl.classList.remove('text-emerald-400');
+            statusEl.classList.add('text-slate-400');
+            
+            clearTimeout(noteSaveTimeout);
+            noteSaveTimeout = setTimeout(() => {
+                statusEl.textContent = 'Saved locally ✓';
+                statusEl.classList.remove('text-slate-400');
+                statusEl.classList.add('text-emerald-400');
+                
+                // Hide after 2 seconds
+                setTimeout(() => {
+                    statusEl.classList.add('hidden');
+                }, 2000);
+            }, 500);
+        }
+
+        // --- Custom Toggle Layers Logic ---
+        function clearCustomLayers() {
+            Object.keys(customLayers).forEach(key => {
+                if (customLayers[key]) {
+                    map.removeLayer(customLayers[key]);
+                    customLayers[key] = null;
+                }
+            });
+            // Reset all button styles
+            const btns = ['btn-empire', 'btn-continental', 'btn-island', 'btn-continental-powers', 'btn-holy', 'btn-quadruple', 'btn-quintuple'];
+            btns.forEach(id => {
+                const btn = document.getElementById(id);
+                if (btn) btn.className = "bg-slate-800 text-slate-200 border border-slate-600 shadow-md text-xs px-3 py-1.5 rounded hover:bg-slate-700 hover:text-white transition-colors font-medium";
+            });
+        }
+
+        function toggleLayer(layerKey, btnId, isoCodes, color, activeClasses) {
+            const btn = document.getElementById(btnId);
+            if (customLayers[layerKey]) {
+                map.removeLayer(customLayers[layerKey]);
+                customLayers[layerKey] = null;
+                btn.className = "bg-slate-800 text-slate-200 border border-slate-600 shadow-md text-xs px-3 py-1.5 rounded hover:bg-slate-700 hover:text-white transition-colors font-medium";
+            } else {
+                if (!worldGeoJsonData) return;
+                const features = worldGeoJsonData.features.filter(f => isoCodes.includes(f.id));
+                customLayers[layerKey] = L.geoJSON(features, {
+                    style: { color: color, weight: 2, fillColor: color, fillOpacity: 0.35, dashArray: '4' }
+                }).addTo(map);
+                btn.className = activeClasses + " text-white border shadow-md text-xs px-3 py-1.5 rounded transition-colors font-medium";
+            }
+        }
+
+        // Napoleonic Buttons
+        document.getElementById('btn-empire').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLayer('empire', 'btn-empire', ['FRA', 'BEL', 'NLD', 'LUX', 'DEU', 'ITA', 'CHE', 'ESP', 'POL', 'SVN', 'HRV'], '#60a5fa', 'bg-blue-600 border-blue-500 hover:bg-blue-500');
+        });
+
+        document.getElementById('btn-continental').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLayer('continentalSys', 'btn-continental', ['FRA', 'BEL', 'NLD', 'LUX', 'DEU', 'ITA', 'CHE', 'ESP', 'POL', 'SVN', 'HRV', 'AUT', 'DNK', 'NOR'], '#fb923c', 'bg-orange-600 border-orange-500 hover:bg-orange-500');
+        });
+
+        // 19th Century Alliance Buttons
+        document.getElementById('btn-island').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLayer('island', 'btn-island', ['GBR'], '#22d3ee', 'bg-cyan-600 border-cyan-500 hover:bg-cyan-500');
+        });
+
+        document.getElementById('btn-continental-powers').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLayer('continentalPowers', 'btn-continental-powers', ['FRA', 'DEU', 'AUT', 'HUN', 'RUS', 'ESP', 'ITA'], '#ef4444', 'bg-red-600 border-red-500 hover:bg-red-500');
+        });
+
+        document.getElementById('btn-holy').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLayer('holy', 'btn-holy', ['RUS', 'AUT', 'HUN', 'DEU'], '#facc15', 'bg-yellow-600 border-yellow-500 hover:bg-yellow-500');
+        });
+
+        document.getElementById('btn-quadruple').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLayer('quadruple', 'btn-quadruple', ['GBR', 'AUT', 'HUN', 'DEU', 'RUS'], '#4ade80', 'bg-green-600 border-green-500 hover:bg-green-500');
+        });
+
+        document.getElementById('btn-quintuple').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLayer('quintuple', 'btn-quintuple', ['GBR', 'AUT', 'HUN', 'DEU', 'RUS', 'FRA'], '#c084fc', 'bg-purple-600 border-purple-500 hover:bg-purple-500');
+        });
+
+        function resetMapView() {
+            currentSelectedIndex = -1;
+            const mapDiv = document.getElementById('map');
+            if (mapDiv && mapDiv.clientHeight > 0) {
+                map.flyTo([30, 0], 2, { duration: 1.5 });
+            } else {
+                map.setView([30, 0], 2);
+            }
+            
+            document.querySelectorAll('.timeline-item').forEach(el => el.classList.remove('active'));
+            
+            markers.forEach(m => {
+                m.setIcon(defaultIcon);
+                m.setZIndexOffset(0);
+                m.closePopup();
+            });
+
+            if (countryHighlightLayer) {
+                map.removeLayer(countryHighlightLayer);
+                countryHighlightLayer = null;
+            }
+            
+            clearCustomLayers();
+            document.getElementById('napoleon-controls').classList.add('hidden');
+            document.getElementById('alliance-controls').classList.add('hidden');
+
+            document.getElementById('detail-panel').classList.add('hidden');
+            document.getElementById('detail-panel').classList.remove('flex');
+            document.getElementById('empty-state').classList.remove('hidden');
+            
+            document.getElementById('timeline-container').scrollTo({ top: 0, behavior: 'smooth' });
+            
+            // Clear search when resetting
+            document.getElementById('search-input').value = '';
+            filterTimeline();
+        }
+
+        // --- Timeline Search Function ---
+        function filterTimeline() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            historyData.forEach((event, index) => {
+                const el = document.getElementById(`timeline-item-${index}`);
+                if (el) {
+                    const titleMatch = event.title && event.title.toLowerCase().includes(query);
+                    const yearMatch = event.year && event.year.toString().toLowerCase().includes(query);
+                    if (titleMatch || yearMatch) {
+                        el.style.display = 'block';
+                    } else {
+                        el.style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        // --- Event Form & Modal Logic ---
+        let mapClickListener = null;
+        let isPickingLocation = false;
+
+        function openEventModal(index = -1) {
+            const modal = document.getElementById('event-modal');
+            const titleEl = document.getElementById('event-modal-title');
+            
+            // Reset map picker state
+            disableMapPicker();
+
+            if (index >= 0) {
+                // Edit mode
+                const ev = historyData[index];
+                titleEl.innerHTML = `<svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg> Edit Event`;
+                
+                document.getElementById('event-id-input').value = index;
+                document.getElementById('event-title-input').value = ev.title || '';
+                document.getElementById('event-year-input').value = ev.year || '';
+                document.getElementById('event-era-input').value = ev.era || 'westphalia';
+                document.getElementById('event-type-input').value = ev.type || 'event';
+                
+                let lat = '', lng = '';
+                if(Array.isArray(ev.coords) && ev.coords.length === 2) {
+                    lat = ev.coords[0];
+                    lng = ev.coords[1];
+                } else if (ev.lat !== undefined && ev.lng !== undefined) {
+                    lat = ev.lat;
+                    lng = ev.lng;
+                }
+                document.getElementById('event-lat-input').value = lat;
+                document.getElementById('event-lng-input').value = lng;
+                
+                document.getElementById('event-location-input').value = ev.location || '';
+                document.getElementById('event-countries-input').value = ev.countries || '';
+                
+                const isoStr = Array.isArray(ev.isoCodes) ? ev.isoCodes.join(', ') : (ev.isoCodes || '');
+                document.getElementById('event-iso-input').value = isoStr;
+                
+                document.getElementById('event-leaders-input').value = ev.leaders || '';
+                document.getElementById('event-reason-input').value = ev.reason || '';
+                document.getElementById('event-ripple-input').value = ev.ripple || '';
+            } else {
+                // Add mode
+                titleEl.innerHTML = `<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Add Custom Event`;
+                document.getElementById('event-id-input').value = '';
+                
+                // Clear fields
+                ['title', 'year', 'lat', 'lng', 'location', 'countries', 'iso', 'leaders', 'reason', 'ripple'].forEach(id => {
+                    document.getElementById(`event-${id}-input`).value = '';
+                });
+                document.getElementById('event-era-input').value = 'westphalia';
+                document.getElementById('event-type-input').value = 'event';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEventModal() {
+            document.getElementById('event-modal').classList.add('hidden');
+            document.getElementById('event-modal').classList.remove('flex');
+            disableMapPicker();
+        }
+
+        function enableMapPicker() {
+            isPickingLocation = true;
+            document.getElementById('map').classList.add('picking-location');
+            document.getElementById('btn-pick-location').classList.add('bg-sky-700', 'border-sky-500');
+            document.getElementById('picker-status').classList.remove('hidden');
+
+            // Temporarily hide modal so user can see map
+            document.getElementById('event-modal').classList.add('opacity-10', 'pointer-events-none');
+            
+            if(!mapClickListener) {
+                mapClickListener = map.on('click', function(e) {
+                    if(!isPickingLocation) return;
+                    
+                    document.getElementById('event-lat-input').value = e.latlng.lat.toFixed(4);
+                    document.getElementById('event-lng-input').value = e.latlng.lng.toFixed(4);
+                    
+                    disableMapPicker();
+                });
+            }
+        }
+
+        function disableMapPicker() {
+            isPickingLocation = false;
+            document.getElementById('map').classList.remove('picking-location');
+            const btn = document.getElementById('btn-pick-location');
+            if(btn) {
+                btn.classList.remove('bg-sky-700', 'border-sky-500');
+                btn.classList.add('bg-slate-700');
+            }
+            const status = document.getElementById('picker-status');
+            if(status) status.classList.add('hidden');
+            
+            // Restore modal
+            const modal = document.getElementById('event-modal');
+            if(modal) {
+                modal.classList.remove('opacity-10', 'pointer-events-none');
+            }
+        }
+
+        function saveEvent() {
+            const indexStr = document.getElementById('event-id-input').value;
+            const isEditing = indexStr !== '';
+            
+            // Collect data
+            const latVal = parseFloat(document.getElementById('event-lat-input').value);
+            const lngVal = parseFloat(document.getElementById('event-lng-input').value);
+            
+            const newEvent = {
+                title: document.getElementById('event-title-input').value || 'Untitled Event',
+                year: document.getElementById('event-year-input').value || 'Unknown Year',
+                era: document.getElementById('event-era-input').value,
+                type: document.getElementById('event-type-input').value,
+                coords: [isNaN(latVal) ? 0 : latVal, isNaN(lngVal) ? 0 : lngVal],
+                zoom: 5,
+                location: document.getElementById('event-location-input').value,
+                countries: document.getElementById('event-countries-input').value,
+                isoCodes: document.getElementById('event-iso-input').value.split(',').map(s=>s.trim()).filter(s=>s),
+                leaders: document.getElementById('event-leaders-input').value,
+                reason: document.getElementById('event-reason-input').value,
+                ripple: document.getElementById('event-ripple-input').value,
+                isCustom: true // flag
+            };
+
+            if (isEditing) {
+                const idx = parseInt(indexStr);
+                // Retain predefined properties if modifying a base event
+                if(!historyData[idx].isCustom) {
+                    newEvent.isCustom = false; 
+                }
+                historyData[idx] = newEvent;
+            } else {
+                historyData.push(newEvent);
+            }
+
+            // Save custom events only to local storage
+            const customEventsToSave = historyData.filter(ev => ev.isCustom);
+            localStorage.setItem(CUSTOM_DATA_KEY, JSON.stringify(customEventsToSave));
+
+            // Update UI
+            renderTimeline();
+            renderMapMarkers();
+            filterTimeline(); // re-apply search if any
+            
+            closeEventModal();
+            
+            // If editing, refresh the detail panel
+            if(isEditing) {
+                selectEvent(parseInt(indexStr));
+            } else {
+                // Select the newly added event
+                selectEvent(historyData.length - 1);
+            }
+        }
+
+        // --- Concept Form & Builder Logic ---
+        
+        // Initial custom concepts load
+        let customConcepts = [];
+        try {
+            customConcepts = JSON.parse(localStorage.getItem(CUSTOM_CONCEPTS_KEY) || '[]');
+        } catch(e) { console.error("Error loading concepts", e); }
+
+        function renderCustomConcepts() {
+            const container = document.getElementById('concepts-container');
+            // Remove existing custom concepts (they have data-custom="true")
+            document.querySelectorAll('.concept-card[data-custom="true"]').forEach(el => el.remove());
+
+            // Predefined concepts have indices 0 to 3. Custom concepts will start from 4.
+            const baseIndexOffset = 4;
+
+            customConcepts.forEach((concept, index) => {
+                const domIndex = baseIndexOffset + index;
+                const el = document.createElement('div');
+                el.className = 'concept-card relative bg-slate-800/80 rounded-xl p-6 shadow-xl border border-slate-700';
+                el.setAttribute('data-concept-index', domIndex);
+                el.setAttribute('data-custom', 'true');
+
+                // Generate sub-cards HTML
+                let subCardsHtml = '';
+                if(concept.cards && concept.cards.length > 0) {
+                    subCardsHtml = `<div class="grid md:grid-cols-2 gap-6 mt-6">`;
+                    concept.cards.forEach(card => {
+                        subCardsHtml += `
+                        <div class="bg-slate-900/50 p-5 rounded-lg border border-slate-600 flex flex-col h-full">
+                            <div class="flex items-center gap-2 mb-3 border-b border-slate-700 pb-2">
+                                <h4 class="text-lg font-semibold ${card.color}">${card.title}</h4>
+                            </div>
+                            <div class="space-y-4 flex-grow text-sm text-slate-300 leading-relaxed">
+                                ${card.content.replace(/\n/g, '<br/>')}
+                            </div>
+                        </div>`;
+                    });
+                    subCardsHtml += `</div>`;
+                }
+
+                el.innerHTML = `
+                    <button onclick="openConceptModal(${domIndex})" class="absolute top-4 right-4 text-slate-500 hover:text-amber-400 transition-colors z-10" title="Edit Concept">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    </button>
+                    <h3 class="text-xl font-bold text-white mb-2 flex items-center gap-3">
+                        <svg class="w-6 h-6 ${concept.mainColor} shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        ${concept.title}
+                    </h3>
+                    <p class="text-slate-400 text-sm mb-2 ml-9">${concept.desc}</p>
+                    ${subCardsHtml}
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        // Call on load
+        renderCustomConcepts();
+
+        function openConceptModal(index = -1) {
+            const modal = document.getElementById('concept-modal');
+            const titleEl = document.getElementById('concept-modal-title');
+            const container = document.getElementById('sub-cards-container');
+            
+            container.innerHTML = ''; // clear builder
+
+            if (index >= 0) {
+                titleEl.innerHTML = `<svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg> Edit Concept`;
+                document.getElementById('concept-id-input').value = index;
+
+                if (index < 4) {
+                    // It's a predefined concept. We can't edit these deeply via builder easily because their HTML is complex.
+                    // For simplicity in this iteration, we'll alert that predefined concepts cannot be fully edited here, or we can just extract basic text.
+                    alert("Editing complex predefined concepts via the builder is currently limited. You can create new custom concepts.");
+                    return; // Abort
+                } else {
+                    // It's a custom concept
+                    const customIndex = index - 4;
+                    const concept = customConcepts[customIndex];
+                    
+                    document.getElementById('concept-title-input').value = concept.title || '';
+                    document.getElementById('concept-desc-input').value = concept.desc || '';
+                    document.getElementById('concept-color-input').value = concept.mainColor || 'text-sky-400';
+
+                    if(concept.cards) {
+                        concept.cards.forEach(c => addSubCard(c.title, c.content, c.color));
+                    }
+                }
+
+            } else {
+                // Add mode
+                titleEl.innerHTML = `<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Add Custom Concept`;
+                document.getElementById('concept-id-input').value = '';
+                
+                document.getElementById('concept-title-input').value = '';
+                document.getElementById('concept-desc-input').value = '';
+                document.getElementById('concept-color-input').value = 'text-sky-400';
+                
+                // Add one empty card by default
+                addSubCard();
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConceptModal() {
+            document.getElementById('concept-modal').classList.add('hidden');
+            document.getElementById('concept-modal').classList.remove('flex');
+        }
+
+        let cardCounter = 0;
+        function addSubCard(title = '', content = '', color = 'text-sky-400') {
+            const container = document.getElementById('sub-cards-container');
+            const cardId = `sub-card-${cardCounter++}`;
+            
+            const cardHtml = `
+                <div id="${cardId}" class="sub-card-entry bg-slate-900 p-4 rounded-lg border border-slate-700 relative">
+                    <button onclick="document.getElementById('${cardId}').remove()" class="absolute top-2 right-2 text-slate-500 hover:text-red-400 transition-colors" title="Remove Card">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3 pr-6">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Card Title</label>
+                            <input type="text" class="sub-card-title w-full bg-slate-800 border border-slate-600 rounded p-2 text-sm text-white outline-none focus:border-sky-500" placeholder="e.g., Deterrence by Denial" value="${title.replace(/"/g, '&quot;')}">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Title Color</label>
+                            <select class="sub-card-color w-full bg-slate-800 border border-slate-600 rounded p-2 text-sm text-white outline-none focus:border-sky-500">
+                                <option value="text-sky-400" ${color==='text-sky-400'?'selected':''}>Sky Blue</option>
+                                <option value="text-indigo-400" ${color==='text-indigo-400'?'selected':''}>Indigo</option>
+                                <option value="text-rose-400" ${color==='text-rose-400'?'selected':''}>Rose</option>
+                                <option value="text-emerald-400" ${color==='text-emerald-400'?'selected':''}>Emerald</option>
+                                <option value="text-amber-400" ${color==='text-amber-400'?'selected':''}>Amber</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Card Content</label>
+                        <textarea class="sub-card-content w-full bg-slate-800 border border-slate-600 rounded p-2 text-sm text-slate-300 outline-none focus:border-sky-500 min-h-[60px]" placeholder="Content with basic HTML allowed...">${content}</textarea>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', cardHtml);
+        }
+
+        function saveConcept() {
+            const indexStr = document.getElementById('concept-id-input').value;
+            const isEditing = indexStr !== '';
+            
+            const newConcept = {
+                title: document.getElementById('concept-title-input').value || 'Untitled Concept',
+                desc: document.getElementById('concept-desc-input').value || '',
+                mainColor: document.getElementById('concept-color-input').value,
+                cards: []
+            };
+
+            // Gather sub-cards
+            document.querySelectorAll('.sub-card-entry').forEach(el => {
+                newConcept.cards.push({
+                    title: el.querySelector('.sub-card-title').value || 'Section',
+                    color: el.querySelector('.sub-card-color').value,
+                    content: el.querySelector('.sub-card-content').value || ''
+                });
+            });
+
+            if (isEditing) {
+                const idx = parseInt(indexStr);
+                if (idx >= 4) { // Only allow editing of custom concepts
+                    customConcepts[idx - 4] = newConcept;
+                }
+            } else {
+                customConcepts.push(newConcept);
+            }
+
+            // Save to local storage
+            localStorage.setItem(CUSTOM_CONCEPTS_KEY, JSON.stringify(customConcepts));
+
+            // Re-render
+            renderCustomConcepts();
+            
+            closeConceptModal();
+        }
+
+        setTimeout(() => {
+            const mapDiv = document.getElementById('map');
+            if (typeof map !== 'undefined' && mapDiv && mapDiv.clientHeight > 0) {
+                map.invalidateSize();
+                map.flyTo([48.8566, 10.3522], 4, { duration: 2 });
+            }
+        }, 500);
+
+    </script>
+</body>
+</html>
